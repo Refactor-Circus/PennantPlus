@@ -201,14 +201,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Array of items */
+            /** @description Array of `FeatureResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: string[];
+                        data: components["schemas"]["FeatureResource"][];
                     };
                 };
             };
@@ -313,14 +313,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Array of items */
+            /** @description Array of `FeatureValueResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: string[];
+                        data: components["schemas"]["FeatureValueResource"][];
                     };
                 };
             };

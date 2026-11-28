@@ -19,7 +19,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of items",
+                        "description": "Array of `FeatureResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -28,7 +28,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/FeatureResource"
                                             }
                                         }
                                     },
@@ -284,7 +284,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of items",
+                        "description": "Array of `FeatureValueResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -293,7 +293,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/FeatureValueResource"
                                             }
                                         }
                                     },
