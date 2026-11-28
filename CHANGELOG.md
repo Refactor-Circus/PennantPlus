@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...main)
 
-## [v2.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v0.1.0...v2.0.0)
+## [v2.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v0.1.0...v2.0.0) - 2026-11-28
 
 PennantPlus now ships its JSON API, its MCP server and its Atrium front-end module. The PHP Atrium integration is gone: Atrium v2 hosts the feature flags UI by loading PennantPlus's prebuilt module (JavaScript only), which calls the API through the new OpenAPI document and TypeScript client. No PHP code in the package names Atrium any more. The JSON API, the MCP tools, the Actions, the events, the `pennantplus` driver and the `FeatureGate` are unchanged.
 
