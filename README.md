@@ -107,7 +107,7 @@ The middleware aborts with a 403 when the gate refuses.
 
 ## Management API
 
-Enabled by default under `pennantplus.routes` (prefix `pennantplus`, `['api', 'auth:api']` middleware: Passport's guard, see [Authentication](#authentication)). Every endpoint and MCP tool also checks the optional `pennantplus.ability` Gate ability. It uses the managed store (`pennantplus.store`), the discovered `features` and the configured `scopes`.
+Enabled by default under `pennantplus.routes` (prefix `pennantplus`, `['api', 'auth:api']` middleware: Passport's guard, see [Authentication](#authentication)). Every endpoint and MCP tool also checks its PennantPlus ability (see [Permissions](#permissions)). It uses the managed store (`pennantplus.store`), the discovered `features` and the configured `scopes`.
 
 A scope is picked with `scope` (as Pennant stores it: `__laravel_null`, `App\Models\User|5`, or any string) or with `scope_type` (`global`, `other`, or a configured model type) plus `scope_id`; without either, the global scope.
 
@@ -127,9 +127,35 @@ Feature names that are class names contain backslashes: URL-encode them.
 
 Setting a **global** value forgets every other scope's value of that feature (`pennantplus.purge_scopes_on_global_update`). Those values are deleted once the global value is committed, a thousand rows per query, so a heavily overridden feature never holds one long transaction. The list of model types that have values (`GET scopes`) is cached for `pennantplus.scope_types_cache_seconds` (300 by default, 0 to read it every time); writes through PennantPlus forget it at once.
 
-Guests are answered 401 and signed-in users the ability refuses 403.
+Guests are answered 401 and signed-in users without the route's ability 403.
 
 `GET history` serves PennantPlus's audit entries, newest first, through refactor-circus/keystone (route name `pennantplus.history.index`). It answers 404 until `refactor-circus/keen` is installed, or while `pennantplus.audit.enabled` is false.
+
+## Permissions
+
+Feature flags have no models, so PennantPlus has no policies: every API route and MCP tool asks Keystone's `Permissions` for one named ability. `PennantPlusServiceProvider::boot()` declares them in Keystone's `Abilities` registry (`RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities`), so a role store such as refactor-circus/guardian lists them, and seeds them into its default roles (`php artisan guardian:sync-permissions`).
+
+| Ability | Allows | Routes and MCP tools | Granted to |
+|---|---|---|---|
+| `pennantplus.features.view` | View feature flags, their stored values and scopes, and check how a feature resolves | `GET features`, `features/{feature}`, `features/{feature}/check`, `values`, `scopes`, `scopes/{type}/models`; the list, show, check, list-values, list-scope-types and search-scope-models tools | `admin` |
+| `pennantplus.features.update` | Set or forget a feature's global value, for every user | `PUT values` and `DELETE values` for the global scope; set-feature-value and forget-feature-value for it | none |
+| `pennantplus.features.update-scoped` | Set or forget a feature's value for one scope, asked in the scope's model when it is a configured scope model | `PUT values` and `DELETE values` for any other scope; the same tools for it | `admin` |
+| `pennantplus.features.purge` | Purge every stored value of a feature | `DELETE features/{feature}`; purge-feature-tool | none |
+| `pennantplus.audit.view` | Read the history of flag changes | `GET history`; list-pennantplus-history-tool | `admin` |
+
+The default `admin` role gets everything but the changes that reach the whole install (a global value, which every user follows, and a purge); the `member` role gets none, since feature flags are an administrators' tool. Grant the rest to the roles that need them.
+
+A scoped grant counts in its scope only: a user granted `pennantplus.features.update-scoped` in one model's scope may set that model's value and no other. A global grant counts in every scope.
+
+Each check reads its ability from `pennantplus.abilities` (`view`, `update`, `update_scoped`, `purge`, `history`); point an entry at your own ability to swap it, or set it to null to drop that check and leave the route and MCP middleware alone to decide.
+
+Without a role store, Keystone asks your Gate, and an ability it does not know is denied. Define them there:
+
+```php
+Gate::define('pennantplus.features.view', fn (User $user): bool => $user->isAdmin());
+// or every PennantPlus ability at once:
+Gate::before(fn (User $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') && $user->isAdmin() ? true : null);
+```
 
 ## OpenAPI and TypeScript client
 

@@ -4,7 +4,7 @@
 
 ## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - Unreleased
 
-PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared module API is 2.0, so PennantPlus's Atrium module is rebuilt against the 2.1 SDK. Atrium 2.1 also moved its API to Laravel Passport, and its page sets Passport's `laravel_token` cookie, so PennantPlus's API now ships behind Passport's `auth:api` guard too: the module reaches it with that cookie and no setup of its own. The JSON API's paths and payloads, the MCP tools, the Actions, the events, the driver and the gate are unchanged.
+PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared module API is 2.0, so PennantPlus's Atrium module is rebuilt against the 2.1 SDK. Atrium 2.1 also moved its API to Laravel Passport, and its page sets Passport's `laravel_token` cookie, so PennantPlus's API now ships behind Passport's `auth:api` guard too: the module reaches it with that cookie and no setup of its own. The JSON API's paths and payloads, the MCP tools, the Actions, the events, the driver and the gate are unchanged, but every route and tool now asks for a named PennantPlus ability, which a role store (or your Gate) grants.
 
 ### Breaking
 
@@ -13,6 +13,8 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 - The MCP web transport's default middleware is now `['auth:api']` (was `[]`). The transport is still off by default.
 - `laravel/passport` (`^13.12`) is now required.
 - Every `refactor-circus/*` constraint is `^2.1` (`refactor-circus/keystone`; `refactor-circus/cortex` in require-dev), and `dev-main` aliases `2.1.x-dev`.
+- Every API route and MCP tool now asks Keystone's `Permissions` for a named ability (see README, Permissions): `pennantplus.features.view` for every read, `pennantplus.features.update` to set or forget a global value, `pennantplus.features.update-scoped` to set or forget a value for one scope (asked in the scope's model), `pennantplus.features.purge` to purge a feature and `pennantplus.audit.view` for the history. They were open to any signed-in user before, unless `pennantplus.ability` was set. Without a role store, Keystone asks your Gate, which denies an ability it does not know, so every call is refused until you grant them.
+- The `pennantplus.ability` config key is gone; `pennantplus.abilities` (`view`, `update`, `update_scoped`, `purge`, `history`) names the ability each check asks for, and an entry set to null drops that check.
 
 ### Upgrade
 
@@ -22,6 +24,13 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 - Update Atrium to 2.1 if you use the feature flags screen; its page signs the module in with Passport's cookie.
 - To keep another guard, set `routes.middleware` (e.g. `['api', 'auth:sanctum']`) and `mcp.web.middleware` (e.g. `['auth:sanctum']`) in a published `config/pennantplus.php`. A published config that already sets `routes.middleware` keeps its own value.
 - Other API clients send a Passport access token in the `Authorization` header.
+- With refactor-circus/guardian, run `php artisan guardian:sync-permissions`, then grant the new `pennantplus.*` abilities to your existing roles. Roles Guardian creates from now on get them by default: `admin` gets `pennantplus.features.view`, `pennantplus.features.update-scoped` and `pennantplus.audit.view`; `pennantplus.features.update` and `pennantplus.features.purge`, which reach the whole install, and every ability for `member`, are granted by hand.
+- Without a role store, define the abilities on your Gate, e.g. `Gate::before(fn ($user, string $ability) => str_starts_with($ability, 'pennantplus.') && $user->isAdmin() ? true : null)`.
+- If you set `pennantplus.ability`, grant your users the new abilities instead, or point the `pennantplus.abilities.*` entries at your ability.
+
+### Added
+
+- `RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities` declares the five abilities in Keystone's `Abilities` registry from `boot()`, with their default roles, so a role store can list, seed and grant them.
 
 ### Changed
 

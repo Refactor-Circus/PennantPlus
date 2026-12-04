@@ -4,6 +4,7 @@ namespace Workbench\App\Providers;
 
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
 use Workbench\App\Http\Middleware\SignInWorkbenchUser;
@@ -63,6 +64,10 @@ class WorkbenchServiceProvider extends ServiceProvider
                 $kernel->appendMiddlewareToGroup('api', SignInWorkbenchUser::class.':api');
             }
         });
+
+        // No role store here, so the Gate grants the demo user every
+        // PennantPlus ability, as an application's own rule would.
+        Gate::before(fn (User $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') ? true : null);
 
         // Closure features, defined the way an application would.
         Feature::define('dark-mode', fn (mixed $scope): bool => false);

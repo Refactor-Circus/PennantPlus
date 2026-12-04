@@ -10,6 +10,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class IndexScopeTypesRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     public function persist(): JsonResponse
     {
         return new JsonResponse(['data' => app(ListScopeTypesAction::class)->execute()]);

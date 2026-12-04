@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class IndexFeaturesRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     public function persist(): JsonResponse
     {
         return FeatureResource::collection(app(ListFeaturesAction::class)->execute())->response();

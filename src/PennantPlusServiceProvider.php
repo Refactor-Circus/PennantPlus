@@ -5,25 +5,28 @@ declare(strict_types=1);
 namespace RefactorCircus\PennantPlus;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\PennantPlus\Domains\DomainServiceProvider;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
 use RefactorCircus\PennantPlus\Mcp\PennantPlusServer;
+use RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities;
 
 class PennantPlusServiceProvider extends PackageServiceProvider
 {
     /**
      * Feature flags have no models, so no `authorization` default: calls are
-     * checked against the optional `pennantplus.ability` Gate ability instead.
+     * checked against the PennantPlus abilities (`pennantplus.abilities.*`)
+     * instead.
      */
     protected function definition(): Package
     {
         return Package::make('pennantplus', __NAMESPACE__)
             ->label('PennantPlus')
             ->server(PennantPlusServer::class)
-            // The history of flag changes is guarded like the rest of the API.
-            ->authorizeHistory(fn (?Authenticatable $user): bool => $this->app->make(FeatureFlagManager::class)->allowsManagement($user));
+            // The history of flag changes needs its own ability.
+            ->authorizeHistory(fn (?Authenticatable $user): bool => $this->app->make(FeatureFlagManager::class)->allows($user, 'history'));
     }
 
     public function register(): void
@@ -37,6 +40,8 @@ class PennantPlusServiceProvider extends PackageServiceProvider
 
     public function boot(): void
     {
+        PennantPlusAbilities::define($this->app->make(Abilities::class));
+
         $this->registerMcpServer();
 
         $this->loadHistoryRoutes();

@@ -16,6 +16,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
  */
 final class SetFeatureValueMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsChange();
+    }
+
     protected function rules(): array
     {
         return UpdateFeatureValueData::rules(encoded: true);

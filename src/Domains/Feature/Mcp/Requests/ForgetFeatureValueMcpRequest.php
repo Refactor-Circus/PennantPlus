@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
 
 final class ForgetFeatureValueMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsChange();
+    }
+
     protected function rules(): array
     {
         return DeleteFeatureValueData::rules();

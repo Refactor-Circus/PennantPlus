@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Auth\User;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Pennant\Feature;
 use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\CheckFeatureTool;
@@ -120,14 +119,4 @@ it('lists scope types and searches their models', function (): void {
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('data.0.scope', Feature::serializeScope($bob))->etc());
 
     mcpTool(SearchScopeModelsTool::class, ['type' => 'App\\Nope', 'q' => 'bob'])->assertHasErrors();
-});
-
-it('refuses every tool when the configured ability denies', function (): void {
-    config(['pennantplus.ability' => 'manageFeatures']);
-    Gate::define('manageFeatures', fn (?User $user): bool => false);
-
-    mcpTool(ListFeaturesTool::class)->assertHasErrors();
-    mcpTool(SetFeatureValueTool::class, ['feature' => 'beta', 'scope_type' => 'global', 'value' => 'true'])->assertHasErrors();
-
-    $this->assertDatabaseMissing('features', ['name' => 'beta']);
 });

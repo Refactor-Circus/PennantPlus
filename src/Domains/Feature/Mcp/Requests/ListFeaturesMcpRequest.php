@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
 
 final class ListFeaturesMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     protected function handle(array $validated): ResponseFactory
     {
         return FeatureResource::collection(app(ListFeaturesAction::class)->execute())->toStructuredResponse();

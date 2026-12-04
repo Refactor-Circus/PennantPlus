@@ -22,13 +22,32 @@ return [
     | Authorization
     |--------------------------------------------------------------------------
     |
-    | An optional Gate ability checked, as the signed-in user or as a guest,
-    | by every API endpoint and MCP tool. Null lets the route and MCP
-    | middleware decide on their own.
+    | The ability each API endpoint and MCP tool asks Keystone's Permissions
+    | for, as the signed-in user or as a guest. With a role store such
+    | as refactor-circus/guardian installed, its roles grant them; without
+    | one, define them on your Gate (`Gate::define()` or `Gate::before()`).
+    |
+    | view:           List and show features, their stored values and the
+    |                 scopes, and check how a feature resolves.
+    | update:         Set or forget a feature's global value (every user).
+    | update_scoped:  Set or forget a value for one scope, asked in the
+    |                 scope's model when it is a configured scope model.
+    | purge:          Purge every stored value of a feature.
+    | history:        Read the history of flag changes (with Keen).
+    |
+    | Point an entry at your own ability to swap it. Setting one to null
+    | drops the check, leaving the route and MCP middleware alone to decide:
+    | anyone they let through may then take that action.
     |
     */
 
-    'ability' => null,
+    'abilities' => [
+        'view' => 'pennantplus.features.view',
+        'update' => 'pennantplus.features.update',
+        'update_scoped' => 'pennantplus.features.update-scoped',
+        'purge' => 'pennantplus.features.purge',
+        'history' => 'pennantplus.audit.view',
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -151,8 +170,8 @@ return [
     |
     | To use another guard, swap `auth:api` for it, e.g. ['api',
     | 'auth:sanctum'] for Sanctum. Never drop the guard: without it anyone
-    | who can reach the prefix changes your flags (the `ability` above is
-    | checked as a guest too).
+    | who can reach the prefix is asked about as a guest, whom the
+    | abilities above refuse only while each of them is set.
     |
     */
 

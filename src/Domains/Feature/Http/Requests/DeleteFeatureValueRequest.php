@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class DeleteFeatureValueRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsChange();
+    }
+
     public function rules(): array
     {
         return DeleteFeatureValueData::rules();
