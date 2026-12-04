@@ -10,6 +10,20 @@ use RefactorCircus\PennantPlus\Tests\Fixtures\Features\Billing\InvoicingFeature;
 
 beforeEach(function (): void {
     config(['pennantplus.scopes' => [User::class => ['search' => ['name', 'email'], 'title' => 'email']]]);
+
+    signInToApi();
+});
+
+it('ships the api behind passport\'s api guard', function (): void {
+    expect(config('pennantplus.routes.middleware'))->toBe(['api', 'auth:api'])
+        ->and(app('router')->getRoutes()->getByName('pennantplus.features.index')?->gatherMiddleware())->toContain('auth:api');
+
+    auth()->forgetGuards();
+
+    $this->getJson(route('pennantplus.features.index'))->assertUnauthorized();
+    $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertUnauthorized();
+
+    $this->assertDatabaseMissing('features', ['name' => 'beta']);
 });
 
 it('lists features with their stored global value and override count', function (): void {
@@ -160,10 +174,12 @@ it('checks the configured ability on every endpoint', function (): void {
     Gate::define('manageFeatures', fn (?User $user): bool => false);
 
     // Guests are told to sign in; signed-in users without the ability are refused.
+    auth()->forgetGuards();
+
     $this->getJson(route('pennantplus.features.index'))->assertUnauthorized();
     $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertUnauthorized();
 
-    $this->actingAs(makeUser());
+    $this->actingAs(makeUser(), 'api');
 
     $this->getJson(route('pennantplus.features.index'))->assertForbidden();
     $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertForbidden();

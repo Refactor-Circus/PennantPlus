@@ -1,6 +1,35 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...main)
+
+## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - Unreleased
+
+PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared module API is 2.0, so PennantPlus's Atrium module is rebuilt against the 2.1 SDK. Atrium 2.1 also moved its API to Laravel Passport, and its page sets Passport's `laravel_token` cookie, so PennantPlus's API now ships behind Passport's `auth:api` guard too: the module reaches it with that cookie and no setup of its own. The JSON API's paths and payloads, the MCP tools, the Actions, the events, the driver and the gate are unchanged.
+
+### Breaking
+
+- The Atrium module (`dist/atrium/`) is built for Atrium 2.1 (`build.json` `shared_api` `2.0`). Atrium 2.0 refuses it; install Atrium 2.1 or later for the feature flags screen.
+- The API routes' default middleware is now `['api', 'auth:api']` (was `['api']`): a request needs a user signed in to Passport's `api` guard, and a guest gets 401.
+- The MCP web transport's default middleware is now `['auth:api']` (was `[]`). The transport is still off by default.
+- `laravel/passport` (`^13.12`) is now required.
+- Every `refactor-circus/*` constraint is `^2.1` (`refactor-circus/keystone`; `refactor-circus/cortex` in require-dev), and `dev-main` aliases `2.1.x-dev`.
+
+### Upgrade
+
+- Run `php artisan passport:install`.
+- Give your `api` guard the `passport` driver in `config/auth.php`: `'api' => ['driver' => 'passport', 'provider' => 'users']`.
+- Add `Laravel\Passport\HasApiTokens` to your user model (and implement `Laravel\Passport\Contracts\OAuthenticatable`).
+- Update Atrium to 2.1 if you use the feature flags screen; its page signs the module in with Passport's cookie.
+- To keep another guard, set `routes.middleware` (e.g. `['api', 'auth:sanctum']`) and `mcp.web.middleware` (e.g. `['auth:sanctum']`) in a published `config/pennantplus.php`. A published config that already sets `routes.middleware` keeps its own value.
+- Other API clients send a Passport access token in the `Authorization` header.
+
+### Changed
+
+- The Atrium module's SDK is pinned to Atrium 2.1 (`github:refactor-circus/atrium#71c347dd9be4c39da38fa43f0fdec7f84e96ea76&path:ui/sdk`); the module's code is unchanged.
+- `openapi.json` (`info.version` `2.1.0`) documents the 401 answer on every route, and the client (`@refactor-circus/pennantplus-client` `2.1.0`, git tag `v2.1.0`) is regenerated from it.
+- The config banners for `routes` and `mcp` describe the Passport setup and how to swap the guard.
+- The workbench signs its demo user in to the `api` guard, so `composer serve` still opens the API without a token.
+
 
 ## [v2.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v0.1.0...v2.0.0) - 2026-11-28
 

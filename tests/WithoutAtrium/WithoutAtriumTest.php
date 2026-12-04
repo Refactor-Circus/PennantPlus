@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Composer\Autoload\ClassLoader;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Feature;
@@ -13,6 +14,11 @@ use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 use RefactorCircus\PennantPlus\Tests\WithoutAtrium\WithoutAtriumTestCase;
 
 uses(WithoutAtriumTestCase::class);
+
+// The API and the MCP route run behind Passport's `auth:api` guard.
+beforeEach(function (): void {
+    $this->actingAs((new User)->forceFill(['id' => 1, 'name' => 'Ada', 'email' => 'ada@example.com']), 'api');
+});
 
 /**
  * Every class, interface and trait loaded so far from Atrium.

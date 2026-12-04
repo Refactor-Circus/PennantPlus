@@ -15,7 +15,7 @@ metadata:
 
 Use this skill when a Laravel application uses `refactor-circus/pennantplus` to layer Pennant feature flags (one global value, per-user overrides), gate routes or MCP tools on them, or manage stored flag values through the JSON API, the MCP tools, or the TypeScript client.
 
-PennantPlus has no server-rendered UI. It ships its Atrium v2 front-end module (the optional feature flags screen, prebuilt in `dist/atrium/` and declared under `extra.atrium` in `composer.json`), which Atrium v2 loads when installed; the module calls the same JSON API.
+PennantPlus has no server-rendered UI. It ships its Atrium 2.1 front-end module (the optional feature flags screen, prebuilt in `dist/atrium/` against Atrium's shared API 2.0 and declared under `extra.atrium` in `composer.json`), which Atrium 2.1 loads when installed (Atrium 2.0 refuses it); the module calls the same JSON API with the Passport cookie Atrium sets.
 
 ## Primary Goal
 
@@ -65,14 +65,14 @@ Keep the global default `false` only for kill switches that must stay dark until
 
 ### 4. Secure the management surface before exposing it
 
-The API and the MCP server change flags for **every** user. Routes ship on `api` middleware only and both MCP transports are off:
+The API and the MCP server change flags for **every** user. Routes ship on `['api', 'auth:api']` (Laravel Passport's guard, which Composer installs with PennantPlus) and both MCP transports are off; the web transport's default middleware is `['auth:api']`. Set Passport up once: `php artisan passport:install`, the `api` guard on the `passport` driver in `config/auth.php`, and `Laravel\Passport\HasApiTokens` on the user model. Atrium 2.1 runs Passport's `CreateFreshApiToken`, so the module's calls carry the `laravel_token` cookie. To keep another guard, override the middleware:
 
 ```php
 // config/pennantplus.php
 'ability' => 'manageFeatures', // optional Gate ability checked by every endpoint and tool
-'routes' => ['enabled' => true, 'prefix' => 'pennantplus', 'middleware' => ['api', 'auth:sanctum']],
+'routes' => ['enabled' => true, 'prefix' => 'pennantplus', 'middleware' => ['api', 'auth:sanctum']], // default ['api', 'auth:api']
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['auth:sanctum']],
+    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['auth:sanctum']], // default ['auth:api']
     'local' => ['enabled' => true, 'handle' => 'pennantplus'], // php artisan mcp:start pennantplus
 ],
 ```
@@ -108,7 +108,7 @@ The Data classes live in `RefactorCircus\PennantPlus\Domains\Feature\Data` (`Che
 
 ### 6. Call the API from TypeScript
 
-`openapi.json` at the package root is the OpenAPI 3.1 document of the JSON API (paths relative to the `/pennantplus` prefix). `client/` is `@refactor-circus/pennantplus-client`, an `openapi-fetch` client typed from it. It is not on a registry: install it as a git dependency on the v2 tag, which builds it on install (pnpm: `pnpm add "github:Refactor-Circus/PennantPlus#v2.0.0&path:/client"`).
+`openapi.json` at the package root is the OpenAPI 3.1 document of the JSON API (paths relative to the `/pennantplus` prefix). `client/` is `@refactor-circus/pennantplus-client`, an `openapi-fetch` client typed from it. It is not on a registry: install it as a git dependency on the v2 tag, which builds it on install (pnpm: `pnpm add "github:Refactor-Circus/PennantPlus#v2.1.0&path:/client"`).
 
 ```ts
 import { createPennantPlusClient } from '@refactor-circus/pennantplus-client';

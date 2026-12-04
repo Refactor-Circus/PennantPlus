@@ -8,6 +8,8 @@ use RefactorCircus\PennantPlus\Mcp\PennantPlusServer;
 use RefactorCircus\PennantPlus\Mcp\Tools\ListPennantPlusHistoryTool;
 
 it('answers the history route with 404 while no audit log is installed', function (): void {
+    signInToApi();
+
     $this->getJson(route('pennantplus.history.index'))
         ->assertNotFound()
         ->assertJsonPath('message', 'No audit log is installed. Install refactor-circus/keen to record history.');
@@ -28,5 +30,5 @@ it('guards the history with the management ability', function (): void {
 
     $this->getJson(route('pennantplus.history.index'))->assertUnauthorized();
 
-    $this->actingAs(makeUser())->getJson(route('pennantplus.history.index'))->assertForbidden();
+    $this->actingAs(makeUser(), 'api')->getJson(route('pennantplus.history.index'))->assertForbidden();
 });

@@ -31,3 +31,16 @@ function makeUser(string $email = 'ada@example.com'): User
 {
     return User::forceCreate(['name' => 'Ada', 'email' => $email, 'password' => 'x']);
 }
+
+/**
+ * Sign a client in to the API's `api` guard (Passport's, `auth:api`), as
+ * Passport's cookie or an access token does for a host.
+ */
+function signInToApi(): User
+{
+    $user = User::forceCreate(['name' => 'Api Client', 'email' => 'api-client@example.com', 'password' => 'x']);
+
+    test()->actingAs($user, 'api');
+
+    return $user;
+}

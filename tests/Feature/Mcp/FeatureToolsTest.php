@@ -18,6 +18,8 @@ use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\SearchScopeModelsTool;
 
 beforeEach(function (): void {
     config(['pennantplus.scopes' => [User::class => ['search' => ['name', 'email'], 'title' => 'email']]]);
+
+    signInToApi();
 });
 
 it('lists features with parity to the http payload', function (): void {

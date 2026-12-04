@@ -123,7 +123,7 @@ it('was built for the shared api it targets, from atrium/', function (): void {
     $build = pennantPlusModuleBuild();
 
     expect($build['key'])->toBe('pennantplus')
-        ->and($build['shared_api'])->toBe('1.0')
+        ->and($build['shared_api'])->toBe('2.0')
         ->and(realpath(pennantPlusModuleRoot().'/dist/atrium/'.$build['root']))->toBe(realpath(pennantPlusModuleRoot().'/atrium'))
         ->and($build['inputs'])->toContain('src');
 });
