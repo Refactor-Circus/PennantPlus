@@ -70,7 +70,7 @@ it('declares the client package', function (): void {
     $package = pennantPlusClientJson('package.json');
 
     expect($package['name'])->toBe('@refactor-circus/pennantplus-client')
-        ->and($package['version'])->toBe('2.0.0')
+        ->and($package['version'])->toBe('2.1.0')
         ->and($package['private'])->toBeTrue()
         ->and($package['type'])->toBe('module')
         ->and(array_keys((array) $package['dependencies']))->toBe(['openapi-fetch'])

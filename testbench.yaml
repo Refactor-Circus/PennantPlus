@@ -2,6 +2,7 @@ laravel: '@testbench'
 
 providers:
   - Laravel\Pennant\PennantServiceProvider
+  - Laravel\Passport\PassportServiceProvider
   - Laravel\Mcp\Server\McpServiceProvider
   - RefactorCircus\PennantPlus\PennantPlusServiceProvider
   # Dev only: `scramble:export` writes openapi.json from the JSON API.

@@ -7,13 +7,16 @@ namespace RefactorCircus\PennantPlus\Tests;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Mcp\Server\McpServiceProvider;
+use Laravel\Passport\PassportServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
+use RefactorCircus\PennantPlus\Tests\Concerns\ConfiguresPassport;
 
 abstract class TestCase extends Orchestra
 {
+    use ConfiguresPassport;
     use RefreshDatabase;
     use WithLaravelMigrations;
 
@@ -21,6 +24,7 @@ abstract class TestCase extends Orchestra
     {
         return [
             PennantServiceProvider::class,
+            PassportServiceProvider::class,
             McpServiceProvider::class,
             PennantPlusServiceProvider::class,
         ];
@@ -35,6 +39,8 @@ abstract class TestCase extends Orchestra
     {
         tap($app->make(Repository::class), function (Repository $config): void {
             $config->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
+
+            $this->configurePassport($config);
 
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [

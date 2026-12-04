@@ -4,6 +4,7 @@ namespace Workbench\App\Providers;
 
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
 use Workbench\App\Http\Middleware\SignInWorkbenchUser;
@@ -24,6 +25,8 @@ class WorkbenchServiceProvider extends ServiceProvider
     {
         config([
             'auth.providers.users.model' => User::class,
+            // Passport's `api` guard, which the API's `auth:api` asks.
+            'auth.guards.api' => ['driver' => 'passport', 'provider' => 'users'],
             // Layered global + per-user values, as in a real application.
             'pennant.default' => 'pennantplus',
             'pennant.stores.pennantplus' => [
@@ -44,7 +47,7 @@ class WorkbenchServiceProvider extends ServiceProvider
             // holds only the JSON API and nothing machine-specific.
             'scramble.api_path' => 'pennantplus',
             'scramble.ui.title' => 'PennantPlus',
-            'scramble.info.version' => '2.0.0',
+            'scramble.info.version' => '2.1.0',
             'scramble.servers' => ['PennantPlus API' => 'http://localhost/pennantplus'],
         ]);
     }
@@ -58,8 +61,13 @@ class WorkbenchServiceProvider extends ServiceProvider
         $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {
             if ($kernel instanceof Kernel) {
                 $kernel->appendMiddlewareToGroup('web', SignInWorkbenchUser::class);
+                $kernel->appendMiddlewareToGroup('api', SignInWorkbenchUser::class.':api');
             }
         });
+
+        // No role store here, so the Gate grants the demo user every
+        // PennantPlus ability, as an application's own rule would.
+        Gate::before(fn (User $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') ? true : null);
 
         // Closure features, defined the way an application would.
         Feature::define('dark-mode', fn (mixed $scope): bool => false);

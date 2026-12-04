@@ -15,7 +15,7 @@ metadata:
 
 Use this skill when a Laravel application uses `refactor-circus/pennantplus` to layer Pennant feature flags (one global value, per-user overrides), gate routes or MCP tools on them, or manage stored flag values through the JSON API, the MCP tools, or the TypeScript client.
 
-PennantPlus has no server-rendered UI. It ships its Atrium v2 front-end module (the optional feature flags screen, prebuilt in `dist/atrium/` and declared under `extra.atrium` in `composer.json`), which Atrium v2 loads when installed; the module calls the same JSON API.
+PennantPlus has no server-rendered UI. It ships its Atrium 2.1 front-end module (the optional feature flags screen, prebuilt in `dist/atrium/` against Atrium's shared API 2.0 and declared under `extra.atrium` in `composer.json`), which Atrium 2.1 loads when installed (Atrium 2.0 refuses it); the module calls the same JSON API with the Passport cookie Atrium sets.
 
 ## Primary Goal
 
@@ -65,19 +65,23 @@ Keep the global default `false` only for kill switches that must stay dark until
 
 ### 4. Secure the management surface before exposing it
 
-The API and the MCP server change flags for **every** user. Routes ship on `api` middleware only and both MCP transports are off:
+The API and the MCP server change flags for **every** user. Routes ship on `['api', 'auth:api']` (Laravel Passport's guard, which Composer installs with PennantPlus) and both MCP transports are off; the web transport's default middleware is `['auth:api']`. Set Passport up once: `php artisan passport:install`, the `api` guard on the `passport` driver in `config/auth.php`, and `Laravel\Passport\HasApiTokens` on the user model. Atrium 2.1 runs Passport's `CreateFreshApiToken`, so the module's calls carry the `laravel_token` cookie. To keep another guard, override the middleware:
 
 ```php
 // config/pennantplus.php
-'ability' => 'manageFeatures', // optional Gate ability checked by every endpoint and tool
-'routes' => ['enabled' => true, 'prefix' => 'pennantplus', 'middleware' => ['api', 'auth:sanctum']],
+'abilities' => ['view' => 'pennantplus.features.view', /* update, update_scoped, purge, history */], // the ability each endpoint and tool asks for
+'routes' => ['enabled' => true, 'prefix' => 'pennantplus', 'middleware' => ['api', 'auth:sanctum']], // default ['api', 'auth:api']
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['auth:sanctum']],
+    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['auth:sanctum']], // default ['auth:api']
     'local' => ['enabled' => true, 'handle' => 'pennantplus'], // php artisan mcp:start pennantplus
 ],
 ```
 
-Or register `RefactorCircus\PennantPlus\Mcp\PennantPlusServer` yourself in `routes/ai.php` behind your own auth group. Do not gate the management surface behind a Pennant feature: that could lock admins out of turning it back on. Restrict it with `pennantplus.ability` instead.
+Or register `RefactorCircus\PennantPlus\Mcp\PennantPlusServer` yourself in `routes/ai.php` behind your own auth group. Do not gate the management surface behind a Pennant feature: that could lock admins out of turning it back on. Restrict it with the PennantPlus abilities instead:
+
+- `pennantplus.features.view` (every read route and tool; `admin`), `pennantplus.features.update` (set or forget a global value; no default role), `pennantplus.features.update-scoped` (set or forget a value for one scope, asked in the scope model; `admin`), `pennantplus.features.purge` (purge a feature; no default role), `pennantplus.audit.view` (history; `admin`).
+- With refactor-circus/guardian, run `php artisan guardian:sync-permissions` and grant them to roles. Without a role store, define them on the Gate (`Gate::define('pennantplus.features.view', ...)` or a `Gate::before` for `pennantplus.*`): an undefined ability is denied.
+- `pennantplus.abilities.*` names the ability each action asks for; null drops that check.
 
 ### 5. Manage flags via the API (or the matching MCP tools)
 
@@ -94,7 +98,7 @@ A scope is picked with `scope` (as Pennant stores it: `__laravel_null`, `App\Mod
 - `GET /pennantplus/scopes/{type}/models?q=` — find models of a configured type, with the serialized `scope` to reuse. MCP `search-scope-models-tool`.
 - `GET /pennantplus/history?subject_type=&subject_id=&action=&cursor=&per_page=` — the package's audit entries, newest first; 404 until refactor-circus/keen is installed (or while `pennantplus.audit.enabled` is false). MCP `list-pennantplus-history-tool`.
 
-Class-based feature names contain backslashes; URL-encode them in paths. Guests get 401, signed-in users the ability refuses 403. Every MCP tool with structured content declares an `outputSchema()`.
+Class-based feature names contain backslashes; URL-encode them in paths. Guests get 401, signed-in users without the route's ability 403. Every MCP tool with structured content declares an `outputSchema()`.
 
 From code, call the Actions with Data objects (`RefactorCircus\Keystone\Data\Data`) - never arrays:
 
@@ -108,7 +112,7 @@ The Data classes live in `RefactorCircus\PennantPlus\Domains\Feature\Data` (`Che
 
 ### 6. Call the API from TypeScript
 
-`openapi.json` at the package root is the OpenAPI 3.1 document of the JSON API (paths relative to the `/pennantplus` prefix). `client/` is `@refactor-circus/pennantplus-client`, an `openapi-fetch` client typed from it. It is not on a registry: install it as a git dependency on the v2 tag, which builds it on install (pnpm: `pnpm add "github:Refactor-Circus/PennantPlus#v2.0.0&path:/client"`).
+`openapi.json` at the package root is the OpenAPI 3.1 document of the JSON API (paths relative to the `/pennantplus` prefix). `client/` is `@refactor-circus/pennantplus-client`, an `openapi-fetch` client typed from it. It is not on a registry: install it as a git dependency on the v2 tag, which builds it on install (pnpm: `pnpm add "github:Refactor-Circus/PennantPlus#v2.1.0&path:/client"`).
 
 ```ts
 import { createPennantPlusClient } from '@refactor-circus/pennantplus-client';
@@ -139,7 +143,7 @@ Every write fires an action event pair from `RefactorCircus\PennantPlus\Domains\
 
 Read before executing:
 
-- `config/pennantplus.php` — store, ability, purge switch, discovery, scopes, gate patterns, routes, MCP transports
+- `config/pennantplus.php` — store, abilities, purge switch, discovery, scopes, gate patterns, routes, MCP transports
 - `README.md` — driver, gate, API, OpenAPI and client, and MCP reference
 - `openapi.json` — the exact request and response shapes of the JSON API
 

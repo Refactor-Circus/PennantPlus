@@ -7,9 +7,11 @@ namespace RefactorCircus\PennantPlus\Tests\WithoutAtrium;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Mcp\Server\McpServiceProvider;
+use Laravel\Passport\PassportServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
+use RefactorCircus\PennantPlus\Tests\Concerns\ConfiguresPassport;
 
 /**
  * The package with refactor-circus/atrium absent: no Atrium provider, and
@@ -17,6 +19,7 @@ use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
  */
 abstract class WithoutAtriumTestCase extends Orchestra
 {
+    use ConfiguresPassport;
     use RefreshDatabase;
 
     /**
@@ -28,6 +31,7 @@ abstract class WithoutAtriumTestCase extends Orchestra
     {
         return [
             PennantServiceProvider::class,
+            PassportServiceProvider::class,
             McpServiceProvider::class,
             PennantPlusServiceProvider::class,
         ];
@@ -43,6 +47,8 @@ abstract class WithoutAtriumTestCase extends Orchestra
         tap($app->make(Repository::class), function (Repository $config): void {
             $config->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
 
+            $this->configurePassport($config);
+
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
                 'driver' => 'sqlite',
@@ -52,7 +58,7 @@ abstract class WithoutAtriumTestCase extends Orchestra
 
             // The whole `mcp` block, since the package config merges one level deep.
             $config->set('pennantplus.mcp', [
-                'web' => ['enabled' => true, 'route' => self::MCP_ROUTE, 'middleware' => []],
+                'web' => ['enabled' => true, 'route' => self::MCP_ROUTE, 'middleware' => ['auth:api']],
                 'local' => ['enabled' => false, 'handle' => 'pennantplus'],
             ]);
         });

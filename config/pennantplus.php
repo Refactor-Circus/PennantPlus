@@ -22,13 +22,32 @@ return [
     | Authorization
     |--------------------------------------------------------------------------
     |
-    | An optional Gate ability checked, as the signed-in user or as a guest,
-    | by every API endpoint and MCP tool. Null lets the route and MCP
-    | middleware decide on their own.
+    | The ability each API endpoint and MCP tool asks Keystone's Permissions
+    | for, as the signed-in user or as a guest. With a role store such
+    | as refactor-circus/guardian installed, its roles grant them; without
+    | one, define them on your Gate (`Gate::define()` or `Gate::before()`).
+    |
+    | view:           List and show features, their stored values and the
+    |                 scopes, and check how a feature resolves.
+    | update:         Set or forget a feature's global value (every user).
+    | update_scoped:  Set or forget a value for one scope, asked in the
+    |                 scope's model when it is a configured scope model.
+    | purge:          Purge every stored value of a feature.
+    | history:        Read the history of flag changes (with Keen).
+    |
+    | Point an entry at your own ability to swap it. Setting one to null
+    | drops the check, leaving the route and MCP middleware alone to decide:
+    | anyone they let through may then take that action.
     |
     */
 
-    'ability' => null,
+    'abilities' => [
+        'view' => 'pennantplus.features.view',
+        'update' => 'pennantplus.features.update',
+        'update_scoped' => 'pennantplus.features.update-scoped',
+        'purge' => 'pennantplus.features.purge',
+        'history' => 'pennantplus.audit.view',
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -133,15 +152,33 @@ return [
     | HTTP API routes
     |--------------------------------------------------------------------------
     |
-    | The management API. Add authentication middleware (e.g. auth:sanctum)
-    | before exposing it — it changes feature flags for every user.
+    | The management API, named `pennantplus.*`. It changes feature flags for
+    | every user, so it ships behind a guard.
+    |
+    | enabled:     Set to false to register no API route at all.
+    | prefix:      The URI prefix of every route. Default: `pennantplus`.
+    | middleware:  The middleware of every route. Default: ['api', 'auth:api']:
+    |              the `api` group, then Laravel Passport's guard.
+    |
+    | The API signs users in through Laravel Passport (`auth:api`): run
+    | `php artisan passport:install`, give your `api` guard the `passport`
+    | driver in config/auth.php and your user model Passport's HasApiTokens.
+    | A page that runs Passport's CreateFreshApiToken middleware lets its
+    | front end call this API with the `laravel_token` cookie it set, with
+    | no setup of its own. Other clients send a Passport access token in
+    | the `Authorization` header. A guest gets 401.
+    |
+    | To use another guard, swap `auth:api` for it, e.g. ['api',
+    | 'auth:sanctum'] for Sanctum. Never drop the guard: without it anyone
+    | who can reach the prefix is asked about as a guest, whom the
+    | abilities above refuse only while each of them is set.
     |
     */
 
     'routes' => [
         'enabled' => true,
         'prefix' => 'pennantplus',
-        'middleware' => ['api'],
+        'middleware' => ['api', 'auth:api'],
     ],
 
     /*
@@ -150,7 +187,18 @@ return [
     |--------------------------------------------------------------------------
     |
     | PennantPlus can register its MCP server for you. Both transports are
-    | disabled by default; add auth middleware when enabling the web one.
+    | disabled by default.
+    |
+    | web.enabled:     Serve the server over HTTP at `web.route`.
+    | web.middleware:  The web route's middleware. Default: ['auth:api'],
+    |                  Laravel Passport's guard (set up as for the API
+    |                  above); an MCP client sends a Passport access token.
+    |                  For the OAuth sign-in flow, register laravel/mcp's
+    |                  `Mcp::oauthRoutes()` in your routes. To use another
+    |                  guard, swap it in, e.g. ['auth:sanctum']; never leave
+    |                  it empty while the web transport is on.
+    | local.enabled:   Register the server for `php artisan mcp:start` under
+    |                  `local.handle`.
     |
     */
 
@@ -158,7 +206,7 @@ return [
         'web' => [
             'enabled' => false,
             'route' => 'mcp/pennantplus',
-            'middleware' => [],
+            'middleware' => ['auth:api'],
         ],
         'local' => [
             'enabled' => false,

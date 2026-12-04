@@ -1,6 +1,6 @@
 {
   "key": "pennantplus",
-  "shared_api": "1.0",
+  "shared_api": "2.0",
   "root": "../../atrium",
   "inputs": [
     "src",
@@ -9,5 +9,5 @@
     "vite.config.ts",
     "pnpm-lock.yaml"
   ],
-  "hash": "8abe2a6b9d63657ef8a7dd51af1b15a97828012b1a17f5a0d3d74441c10d6d00"
+  "hash": "686d60c4dfcff45b4b6b16729f3e84c601a067260d9376a76a8de7b5ce5884ae"
 }

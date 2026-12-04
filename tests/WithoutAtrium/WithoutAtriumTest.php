@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Composer\Autoload\ClassLoader;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Feature;
 use RefactorCircus\Atrium\AtriumServiceProvider;
@@ -13,6 +16,14 @@ use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 use RefactorCircus\PennantPlus\Tests\WithoutAtrium\WithoutAtriumTestCase;
 
 uses(WithoutAtriumTestCase::class);
+
+// The API and the MCP route run behind Passport's `auth:api` guard, and
+// without a role store the host's Gate grants the PennantPlus abilities.
+beforeEach(function (): void {
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') ? true : null);
+
+    $this->actingAs((new User)->forceFill(['id' => 1, 'name' => 'Ada', 'email' => 'ada@example.com']), 'api');
+});
 
 /**
  * Every class, interface and trait loaded so far from Atrium.

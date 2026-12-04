@@ -6,14 +6,34 @@
 
 Layered [Laravel Pennant](https://laravel.com/docs/pennant) feature flags: one global value per feature with per-user overrides, a gate for entry surfaces (routes, MCP tools), and a JSON API and an MCP server for managing stored values. The API is described by a committed OpenAPI document and has a generated TypeScript client.
 
-PennantPlus also ships its [Atrium v2](https://github.com/Refactor-Circus/Atrium) front-end module: the optional feature flags screen, built on the JSON API and the client, which Atrium v2 loads when it is installed (see [Atrium module](#atrium-module)).
+PennantPlus also ships its [Atrium 2.1](https://github.com/Refactor-Circus/Atrium) front-end module: the optional feature flags screen, built on the JSON API and the client, which Atrium 2.1 loads when it is installed (see [Atrium module](#atrium-module)).
 
 ## Installation
 
 ```bash
 composer require refactor-circus/pennantplus
 php artisan vendor:publish --tag="pennantplus-config"
+php artisan passport:install
 ```
+
+### Authentication
+
+The management API (and the MCP web transport, when you turn it on) signs users in through [Laravel Passport](https://laravel.com/docs/passport), which Composer installs with PennantPlus. Its routes run `['api', 'auth:api']`. After `php artisan passport:install`:
+
+- give your `api` guard the `passport` driver in `config/auth.php`:
+
+  ```php
+  'guards' => [
+      'web' => ['driver' => 'session', 'provider' => 'users'],
+      'api' => ['driver' => 'passport', 'provider' => 'users'],
+  ],
+  ```
+
+- add Passport's `Laravel\Passport\HasApiTokens` trait to your user model (and implement `Laravel\Passport\Contracts\OAuthenticatable`).
+
+Atrium 2.1's page runs Passport's `CreateFreshApiToken`, so the PennantPlus screen in Atrium calls the API with the `laravel_token` cookie the page set, with no setup of its own. Other clients send a Passport access token in the `Authorization` header. Guests are answered 401.
+
+To keep another guard, override the middleware in the published `config/pennantplus.php`, e.g. `'middleware' => ['api', 'auth:sanctum']` under `routes` and `['auth:sanctum']` under `mcp.web`. Never drop the guard: the API changes flags for every user.
 
 ## The `pennantplus` driver
 
@@ -87,7 +107,7 @@ The middleware aborts with a 403 when the gate refuses.
 
 ## Management API
 
-Enabled by default under `pennantplus.routes` (prefix `pennantplus`, `api` middleware — add auth before exposing it). Every endpoint and MCP tool also checks the optional `pennantplus.ability` Gate ability. It uses the managed store (`pennantplus.store`), the discovered `features` and the configured `scopes`.
+Enabled by default under `pennantplus.routes` (prefix `pennantplus`, `['api', 'auth:api']` middleware: Passport's guard, see [Authentication](#authentication)). Every endpoint and MCP tool also checks its PennantPlus ability (see [Permissions](#permissions)). It uses the managed store (`pennantplus.store`), the discovered `features` and the configured `scopes`.
 
 A scope is picked with `scope` (as Pennant stores it: `__laravel_null`, `App\Models\User|5`, or any string) or with `scope_type` (`global`, `other`, or a configured model type) plus `scope_id`; without either, the global scope.
 
@@ -107,18 +127,44 @@ Feature names that are class names contain backslashes: URL-encode them.
 
 Setting a **global** value forgets every other scope's value of that feature (`pennantplus.purge_scopes_on_global_update`). Those values are deleted once the global value is committed, a thousand rows per query, so a heavily overridden feature never holds one long transaction. The list of model types that have values (`GET scopes`) is cached for `pennantplus.scope_types_cache_seconds` (300 by default, 0 to read it every time); writes through PennantPlus forget it at once.
 
-Guests are answered 401 and signed-in users the ability refuses 403.
+Guests are answered 401 and signed-in users without the route's ability 403.
 
 `GET history` serves PennantPlus's audit entries, newest first, through refactor-circus/keystone (route name `pennantplus.history.index`). It answers 404 until `refactor-circus/keen` is installed, or while `pennantplus.audit.enabled` is false.
 
+## Permissions
+
+Feature flags have no models, so PennantPlus has no policies: every API route and MCP tool asks Keystone's `Permissions` for one named ability. `PennantPlusServiceProvider::boot()` declares them in Keystone's `Abilities` registry (`RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities`), so a role store such as refactor-circus/guardian lists them, and seeds them into its default roles (`php artisan guardian:sync-permissions`).
+
+| Ability | Allows | Routes and MCP tools | Granted to |
+|---|---|---|---|
+| `pennantplus.features.view` | View feature flags, their stored values and scopes, and check how a feature resolves | `GET features`, `features/{feature}`, `features/{feature}/check`, `values`, `scopes`, `scopes/{type}/models`; the list, show, check, list-values, list-scope-types and search-scope-models tools | `admin` |
+| `pennantplus.features.update` | Set or forget a feature's global value, for every user | `PUT values` and `DELETE values` for the global scope; set-feature-value and forget-feature-value for it | none |
+| `pennantplus.features.update-scoped` | Set or forget a feature's value for one scope, asked in the scope's model when it is a configured scope model | `PUT values` and `DELETE values` for any other scope; the same tools for it | `admin` |
+| `pennantplus.features.purge` | Purge every stored value of a feature | `DELETE features/{feature}`; purge-feature-tool | none |
+| `pennantplus.audit.view` | Read the history of flag changes | `GET history`; list-pennantplus-history-tool | `admin` |
+
+The default `admin` role gets everything but the changes that reach the whole install (a global value, which every user follows, and a purge); the `member` role gets none, since feature flags are an administrators' tool. Grant the rest to the roles that need them.
+
+A scoped grant counts in its scope only: a user granted `pennantplus.features.update-scoped` in one model's scope may set that model's value and no other. A global grant counts in every scope.
+
+Each check reads its ability from `pennantplus.abilities` (`view`, `update`, `update_scoped`, `purge`, `history`); point an entry at your own ability to swap it, or set it to null to drop that check and leave the route and MCP middleware alone to decide.
+
+Without a role store, Keystone asks your Gate, and an ability it does not know is denied. Define them there:
+
+```php
+Gate::define('pennantplus.features.view', fn (User $user): bool => $user->isAdmin());
+// or every PennantPlus ability at once:
+Gate::before(fn (User $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') && $user->isAdmin() ? true : null);
+```
+
 ## OpenAPI and TypeScript client
 
-`openapi.json`, at the package root, is the OpenAPI 3.1 document of the JSON API above (`info.version` `2.0.0`, paths relative to the `/pennantplus` prefix). It is generated with [Scramble](https://scramble.dedoc.co), a development dependency only, so your app installs nothing extra.
+`openapi.json`, at the package root, is the OpenAPI 3.1 document of the JSON API above (`info.version` `2.1.0`, paths relative to the `/pennantplus` prefix). It is generated with [Scramble](https://scramble.dedoc.co), a development dependency only, so your app installs nothing extra.
 
 `client/` holds `@refactor-circus/pennantplus-client`, a typed fetch client built on [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) whose types are generated from that document. It is not published to a registry: install it as a git dependency on the v2 tag, and its `prepare` script builds it on install. pnpm installs the `client/` folder directly:
 
 ```bash
-pnpm add "github:Refactor-Circus/PennantPlus#v2.0.0&path:/client"
+pnpm add "github:Refactor-Circus/PennantPlus#v2.1.0&path:/client"
 ```
 
 ```ts
@@ -146,7 +192,7 @@ The test suite fails while the committed document differs from a fresh export, o
 
 ## MCP server
 
-`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as ten tools behind ToolSearch: `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool`, `search-scope-models-tool`, and `list-pennantplus-history-tool` (the audit history, offered only while refactor-circus/keen is installed and `pennantplus.audit.enabled` is on). Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Enable its transports under `pennantplus.mcp`, or register it yourself behind your own auth.
+`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as ten tools behind ToolSearch: `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool`, `search-scope-models-tool`, and `list-pennantplus-history-tool` (the audit history, offered only while refactor-circus/keen is installed and `pennantplus.audit.enabled` is on). Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Enable its transports under `pennantplus.mcp`, or register it yourself behind your own auth. The web transport runs `['auth:api']` by default: an MCP client sends a Passport access token, and for the OAuth sign-in flow register laravel/mcp's `Mcp::oauthRoutes()` in your routes.
 
 ## Events
 
@@ -204,7 +250,7 @@ app(UpdateFeatureValueAction::class)->execute(UpdateFeatureValueData::from([
 
 ## Atrium module
 
-When [Atrium v2](https://github.com/Refactor-Circus/Atrium) is installed, it shows the feature flags screen at `/pennantplus/features`. PennantPlus ships that screen as an Atrium module: JavaScript and CSS only, prebuilt and committed in `dist/atrium/` (`atrium.js`, its chunks, `atrium.css` and `build.json`) and declared under `extra.atrium` in `composer.json`. Atrium v2 discovers it from Composer's installed packages (`php artisan atrium:discover`, which `package:discover` runs) and loads it while the `pennantplus` integration is active. No PHP code in PennantPlus refers to Atrium, and Composer does not require it; without Atrium the files are inert.
+When [Atrium 2.1](https://github.com/Refactor-Circus/Atrium) or later is installed, it shows the feature flags screen at `/pennantplus/features`. PennantPlus ships that screen as an Atrium module: JavaScript and CSS only, prebuilt and committed in `dist/atrium/` (`atrium.js`, its chunks, `atrium.css` and `build.json`, built against Atrium's shared API 2.0, so Atrium 2.0 refuses it) and declared under `extra.atrium` in `composer.json`. Atrium discovers it from Composer's installed packages (`php artisan atrium:discover`, which `package:discover` runs) and loads it while the `pennantplus` integration is active. No PHP code in PennantPlus refers to Atrium, and Composer does not require it; without Atrium the files are inert.
 
 The module also declares its Atrium integration in a JSON manifest, `atrium/src/integration.json`: the `pennantplus.atrium` feature flag that gates it, the **Feature flags** nav item (group System) and the `pennantplus.features` list screen at `/pennantplus/features`. PennantPlus adds no widget, settings panel, search source or hook on other packages' screens. The build validates the manifest against Atrium's schema and writes it to `dist/atrium/integration.json`, which `extra.atrium.integration` points at; Atrium reads it when it registers the integration. To change what PennantPlus declares, edit `atrium/src/integration.json` and rebuild.
 
