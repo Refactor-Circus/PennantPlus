@@ -65,16 +65,18 @@ Keep the global default `false` only for kill switches that must stay dark until
 
 ### 4. Secure the management surface before exposing it
 
-The API and the MCP server change flags for **every** user. Routes ship on `['api', 'auth:api']` (Laravel Passport's guard, which Composer installs with PennantPlus) and both MCP transports are off; the web transport's default middleware is `['auth:api']`. Set Passport up once: `php artisan passport:install`, the `api` guard on the `passport` driver in `config/auth.php`, and `Laravel\Passport\HasApiTokens` on the user model. Atrium 2.1 runs Passport's `CreateFreshApiToken`, so the module's calls carry the `laravel_token` cookie. To keep another guard, override the middleware:
+The API and the MCP server change flags for **every** user. Routes and the MCP web transport are on by default and run `['api', 'auth:api']` (Laravel Passport's guard, which Composer installs with PennantPlus); the local transport (`php artisan mcp:start pennantplus`) is on only while `APP_ENV=local`. Each switch has an env variable: `PENNANTPLUS_ROUTES_ENABLED`, `PENNANTPLUS_MCP_WEB_ENABLED`, `PENNANTPLUS_MCP_LOCAL_ENABLED`, `PENNANTPLUS_AUTHORIZATION_ENABLED`, `PENNANTPLUS_AUDIT_ENABLED`, `PENNANTPLUS_CORTEX_ENABLED`. Set Passport up once: `php artisan passport:install`, the `api` guard on the `passport` driver in `config/auth.php`, and `Laravel\Passport\HasApiTokens` on the user model. Atrium 2.1 runs Passport's `CreateFreshApiToken`, so the module's calls carry the `laravel_token` cookie. To keep another guard, override the middleware:
 
 ```php
 // config/pennantplus.php
-'abilities' => ['view' => 'pennantplus.features.view', /* update, update_scoped, purge, history */], // the ability each endpoint and tool asks for
 'routes' => ['enabled' => true, 'prefix' => 'pennantplus', 'middleware' => ['api', 'auth:sanctum']], // default ['api', 'auth:api']
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['auth:sanctum']], // default ['auth:api']
-    'local' => ['enabled' => true, 'handle' => 'pennantplus'], // php artisan mcp:start pennantplus
+    'web' => ['enabled' => true, 'route' => 'mcp/pennantplus', 'middleware' => ['api', 'auth:sanctum']], // default ['api', 'auth:api']
+    'local' => ['enabled' => true, 'handle' => 'pennantplus'], // php artisan mcp:start pennantplus; default APP_ENV === 'local'
 ],
+'authorization' => ['enabled' => true], // false: every signed-in caller passes every ability check
+'abilities' => ['view' => 'pennantplus.features.view', /* update, update_scoped, purge, history */], // the ability each endpoint and tool asks for
+'policies' => [], // feature flags have no models
 ```
 
 Or register `RefactorCircus\PennantPlus\Mcp\PennantPlusServer` yourself in `routes/ai.php` behind your own auth group. Do not gate the management surface behind a Pennant feature: that could lock admins out of turning it back on. Restrict it with the PennantPlus abilities instead:
@@ -82,6 +84,7 @@ Or register `RefactorCircus\PennantPlus\Mcp\PennantPlusServer` yourself in `rout
 - `pennantplus.features.view` (every read route and tool; `admin`), `pennantplus.features.update` (set or forget a global value; no default role), `pennantplus.features.update-scoped` (set or forget a value for one scope, asked in the scope model; `admin`), `pennantplus.features.purge` (purge a feature; no default role), `pennantplus.audit.view` (history; `admin`).
 - With refactor-circus/guardian, run `php artisan guardian:sync-permissions` and grant them to roles. Without a role store, define them on the Gate (`Gate::define('pennantplus.features.view', ...)` or a `Gate::before` for `pennantplus.*`): an undefined ability is denied.
 - `pennantplus.abilities.*` names the ability each action asks for; null drops that check.
+- `pennantplus.authorization.enabled` (default true) switches every check: off, any signed-in caller may view, change and purge every flag (guests still get 401 from the middleware, and are still asked). A plain `'authorization' => false` from an older published config is still read. Leave it on in production.
 
 ### 5. Manage flags via the API (or the matching MCP tools)
 
@@ -143,7 +146,7 @@ Every write fires an action event pair from `RefactorCircus\PennantPlus\Domains\
 
 Read before executing:
 
-- `config/pennantplus.php` — store, abilities, purge switch, discovery, scopes, gate patterns, routes, MCP transports
+- `config/pennantplus.php` — store, purge switch, discovery, scopes, gate patterns, then the shared sections: routes, MCP transports, authorization, abilities, policies, audit, Cortex
 - `README.md` — driver, gate, API, OpenAPI and client, and MCP reference
 - `openapi.json` — the exact request and response shapes of the JSON API
 

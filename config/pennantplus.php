@@ -19,38 +19,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authorization
-    |--------------------------------------------------------------------------
-    |
-    | The ability each API endpoint and MCP tool asks Keystone's Permissions
-    | for, as the signed-in user or as a guest. With a role store such
-    | as refactor-circus/guardian installed, its roles grant them; without
-    | one, define them on your Gate (`Gate::define()` or `Gate::before()`).
-    |
-    | view:           List and show features, their stored values and the
-    |                 scopes, and check how a feature resolves.
-    | update:         Set or forget a feature's global value (every user).
-    | update_scoped:  Set or forget a value for one scope, asked in the
-    |                 scope's model when it is a configured scope model.
-    | purge:          Purge every stored value of a feature.
-    | history:        Read the history of flag changes (with Keen).
-    |
-    | Point an entry at your own ability to swap it. Setting one to null
-    | drops the check, leaving the route and MCP middleware alone to decide:
-    | anyone they let through may then take that action.
-    |
-    */
-
-    'abilities' => [
-        'view' => 'pennantplus.features.view',
-        'update' => 'pennantplus.features.update',
-        'update_scoped' => 'pennantplus.features.update-scoped',
-        'purge' => 'pennantplus.features.purge',
-        'history' => 'pennantplus.audit.view',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Global updates
     |--------------------------------------------------------------------------
     |
@@ -129,6 +97,114 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HTTP API routes
+    |--------------------------------------------------------------------------
+    |
+    | The management API, named `pennantplus.*`, served under `prefix` behind
+    | `middleware`. It changes feature flags for every user.
+    |
+    | enabled:    Serve the routes. On by default (PENNANTPLUS_ROUTES_ENABLED).
+    | prefix:     The URL prefix (`pennantplus`).
+    | middleware: The route middleware. It runs behind Laravel Passport's
+    |             `auth:api` by default, so install Passport (`php artisan
+    |             passport:install`, the `api` guard on the `passport` driver
+    |             in config/auth.php, `HasApiTokens` on the user model). A page
+    |             running Passport's CreateFreshApiToken signs its calls in
+    |             with the `laravel_token` cookie; scripts send a Passport
+    |             access token. A guest gets 401. To keep another guard,
+    |             replace `auth:api` (`['api', 'auth:sanctum']`), but always
+    |             keep an authentication middleware here: without one anyone
+    |             who reaches the routes is asked about as a guest.
+    |
+    */
+
+    'routes' => [
+        'enabled' => filter_var(env('PENNANTPLUS_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'prefix' => 'pennantplus',
+        'middleware' => ['api', 'auth:api'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | MCP
+    |--------------------------------------------------------------------------
+    |
+    | PennantPlus's MCP server (list, check and change feature flags).
+    |
+    | web:   Serve it over HTTP at `route`, behind `middleware`. On by default
+    |        (PENNANTPLUS_MCP_WEB_ENABLED). It runs behind Passport's
+    |        `auth:api`, as the JSON API; an MCP client sends a Passport
+    |        access token, and laravel/mcp's `Mcp::oauthRoutes()` adds the
+    |        OAuth sign-in flow. Replace it to keep another guard, but always
+    |        keep an authentication middleware here.
+    | local: Serve it over stdio as `php artisan mcp:start pennantplus`
+    |        (`handle`). On only while APP_ENV is `local`
+    |        (PENNANTPLUS_MCP_LOCAL_ENABLED).
+    |
+    */
+
+    'mcp' => [
+        'web' => [
+            'enabled' => filter_var(env('PENNANTPLUS_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+            'route' => 'mcp/pennantplus',
+            'middleware' => ['api', 'auth:api'],
+        ],
+        'local' => [
+            'enabled' => filter_var(env('PENNANTPLUS_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
+            'handle' => 'pennantplus',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authorization
+    |--------------------------------------------------------------------------
+    |
+    | enabled: On (the default, PENNANTPLUS_AUTHORIZATION_ENABLED), the JSON
+    |          API, the MCP tools and the history endpoint act as the
+    |          signed-in user and ask Keystone's Permissions for the abilities
+    |          below. Off, every signed-in caller passes PennantPlus's ability
+    |          checks and may view, change and purge every flag; the route
+    |          middleware still authenticates them, and guests are still
+    |          asked. This is a security setting: leave it on in production.
+    |
+    | `abilities` names the ability each action asks for. With a role store
+    | such as refactor-circus/guardian installed, its roles grant them;
+    | without one, define them on your Gate (`Gate::define()` or
+    | `Gate::before()`).
+    |
+    | - `view`: list and show features, their stored values and the scopes,
+    |   and check how a feature resolves.
+    | - `update`: set or forget a feature's global value (every user).
+    | - `update_scoped`: set or forget a value for one scope, asked in the
+    |   scope's model when it is a configured scope model.
+    | - `purge`: purge every stored value of a feature.
+    | - `history`: read the history of flag changes (with Keen).
+    |
+    | Point an entry at your own ability to swap it. Setting one to null
+    | drops the check, leaving the route and MCP middleware alone to decide:
+    | anyone they let through may then take that action.
+    |
+    | `policies` is empty: feature flags have no models to hold a policy.
+    |
+    */
+
+    'authorization' => [
+        'enabled' => filter_var(env('PENNANTPLUS_AUTHORIZATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'abilities' => [
+        'view' => 'pennantplus.features.view',
+        'update' => 'pennantplus.features.update',
+        'update_scoped' => 'pennantplus.features.update-scoped',
+        'purge' => 'pennantplus.features.purge',
+        'history' => 'pennantplus.audit.view',
+    ],
+
+    'policies' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Auditing
     |--------------------------------------------------------------------------
     |
@@ -137,81 +213,15 @@ return [
     | PennantPlus serves the history on its `GET /pennantplus/history` route
     | and its history MCP tool. Without Keen none of that exists.
     |
-    | enabled: Set to false to keep PennantPlus out of the audit log even
-    |          while Keen is installed: Keen records nothing of PennantPlus's,
-    |          and PennantPlus offers no history.
+    | enabled: On by default (PENNANTPLUS_AUDIT_ENABLED). Set to false to keep
+    |          PennantPlus out of the audit log even while Keen is installed:
+    |          Keen records nothing of PennantPlus's, and PennantPlus offers
+    |          no history.
     |
     */
 
     'audit' => [
-        'enabled' => true,
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP API routes
-    |--------------------------------------------------------------------------
-    |
-    | The management API, named `pennantplus.*`. It changes feature flags for
-    | every user, so it ships behind a guard.
-    |
-    | enabled:     Set to false to register no API route at all.
-    | prefix:      The URI prefix of every route. Default: `pennantplus`.
-    | middleware:  The middleware of every route. Default: ['api', 'auth:api']:
-    |              the `api` group, then Laravel Passport's guard.
-    |
-    | The API signs users in through Laravel Passport (`auth:api`): run
-    | `php artisan passport:install`, give your `api` guard the `passport`
-    | driver in config/auth.php and your user model Passport's HasApiTokens.
-    | A page that runs Passport's CreateFreshApiToken middleware lets its
-    | front end call this API with the `laravel_token` cookie it set, with
-    | no setup of its own. Other clients send a Passport access token in
-    | the `Authorization` header. A guest gets 401.
-    |
-    | To use another guard, swap `auth:api` for it, e.g. ['api',
-    | 'auth:sanctum'] for Sanctum. Never drop the guard: without it anyone
-    | who can reach the prefix is asked about as a guest, whom the
-    | abilities above refuse only while each of them is set.
-    |
-    */
-
-    'routes' => [
-        'enabled' => true,
-        'prefix' => 'pennantplus',
-        'middleware' => ['api', 'auth:api'],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | MCP server
-    |--------------------------------------------------------------------------
-    |
-    | PennantPlus can register its MCP server for you. Both transports are
-    | disabled by default.
-    |
-    | web.enabled:     Serve the server over HTTP at `web.route`.
-    | web.middleware:  The web route's middleware. Default: ['auth:api'],
-    |                  Laravel Passport's guard (set up as for the API
-    |                  above); an MCP client sends a Passport access token.
-    |                  For the OAuth sign-in flow, register laravel/mcp's
-    |                  `Mcp::oauthRoutes()` in your routes. To use another
-    |                  guard, swap it in, e.g. ['auth:sanctum']; never leave
-    |                  it empty while the web transport is on.
-    | local.enabled:   Register the server for `php artisan mcp:start` under
-    |                  `local.handle`.
-    |
-    */
-
-    'mcp' => [
-        'web' => [
-            'enabled' => false,
-            'route' => 'mcp/pennantplus',
-            'middleware' => ['auth:api'],
-        ],
-        'local' => [
-            'enabled' => false,
-            'handle' => 'pennantplus',
-        ],
+        'enabled' => filter_var(env('PENNANTPLUS_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*
@@ -219,16 +229,20 @@ return [
     | Cortex
     |--------------------------------------------------------------------------
     |
-    | When refactor-circus/cortex is installed, the MCP server is registered with it, so
-    | its instructions can be overridden, and the tools join its registry,
-    | so Cortex agents can inspect and change feature flags. Set `tools` to
-    | a list of tool names, such as ['list-features-tool',
-    | 'check-feature-tool'], to offer only some of them.
+    | With refactor-circus/cortex installed, the MCP server is registered with
+    | it, so its instructions can be overridden, and the tools join its
+    | registry, so Cortex agents can inspect and change feature flags.
+    |
+    | enabled: Offer PennantPlus's tools to Cortex. On by default
+    |          (PENNANTPLUS_CORTEX_ENABLED).
+    | server:  The MCP server whose tools are offered.
+    | tools:   Limits which tools are offered (null offers all), e.g.
+    |          ['list-features-tool', 'check-feature-tool'].
     |
     */
 
     'cortex' => [
-        'enabled' => true,
+        'enabled' => filter_var(env('PENNANTPLUS_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'server' => 'pennantplus',
         'tools' => null,
     ],

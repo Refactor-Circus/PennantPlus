@@ -16,9 +16,9 @@ use RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities;
 class PennantPlusServiceProvider extends PackageServiceProvider
 {
     /**
-     * Feature flags have no models, so no `authorization` default: calls are
-     * checked against the PennantPlus abilities (`pennantplus.abilities.*`)
-     * instead.
+     * Feature flags have no models, so no policies: calls are checked against
+     * the PennantPlus abilities (`pennantplus.abilities.*`) instead, while
+     * `pennantplus.authorization.enabled` is on (the default).
      */
     protected function definition(): Package
     {

@@ -22,6 +22,7 @@ use InvalidArgumentException;
 use Laravel\Pennant\Drivers\Decorator;
 use Laravel\Pennant\Feature;
 use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue;
 use RefactorCircus\PennantPlus\Domains\Scope\Data\ScopeModel;
 use RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities;
@@ -419,10 +420,16 @@ class FeatureFlagManager
      * `history`. Keystone's `Permissions` answers the ability the action's
      * `pennantplus.abilities.*` entry names, in the scope when one is given;
      * an entry set to null lets the route and MCP middleware decide alone.
+     * With `pennantplus.authorization.enabled` off, every signed-in user may
+     * take every action; a guest is still asked.
      */
     public function allows(?Authenticatable $user, string $action, mixed $scope = null): bool
     {
         $default = PennantPlusAbilities::CONFIG[$action] ?? throw new InvalidArgumentException(sprintf('PennantPlus has no [%s] ability.', $action));
+
+        if ($user !== null && ! app(PackageRegistry::class)->get('pennantplus')->authorizes()) {
+            return true;
+        }
 
         $ability = config()->has('pennantplus.abilities.'.$action) ? config('pennantplus.abilities.'.$action) : $default;
 

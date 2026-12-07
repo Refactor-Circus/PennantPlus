@@ -18,7 +18,7 @@ php artisan passport:install
 
 ### Authentication
 
-The management API (and the MCP web transport, when you turn it on) signs users in through [Laravel Passport](https://laravel.com/docs/passport), which Composer installs with PennantPlus. Its routes run `['api', 'auth:api']`. After `php artisan passport:install`:
+The management API and the MCP web transport (both on by default) sign users in through [Laravel Passport](https://laravel.com/docs/passport), which Composer installs with PennantPlus. Its routes run `['api', 'auth:api']`. After `php artisan passport:install`:
 
 - give your `api` guard the `passport` driver in `config/auth.php`:
 
@@ -33,7 +33,24 @@ The management API (and the MCP web transport, when you turn it on) signs users 
 
 Atrium 2.1's page runs Passport's `CreateFreshApiToken`, so the PennantPlus screen in Atrium calls the API with the `laravel_token` cookie the page set, with no setup of its own. Other clients send a Passport access token in the `Authorization` header. Guests are answered 401.
 
-To keep another guard, override the middleware in the published `config/pennantplus.php`, e.g. `'middleware' => ['api', 'auth:sanctum']` under `routes` and `['auth:sanctum']` under `mcp.web`. Never drop the guard: the API changes flags for every user.
+To keep another guard, override the middleware in the published `config/pennantplus.php`, e.g. `'middleware' => ['api', 'auth:sanctum']` under `routes` and under `mcp.web`. Never drop the guard: the API changes flags for every user.
+
+### Configuration switches
+
+`config/pennantplus.php` lists PennantPlus's own settings first, then the sections every Refactor Circus package shares, in the same order and with the same meaning:
+
+| Key | Default | Env | Controls |
+|---|---|---|---|
+| `routes.enabled` | `true` | `PENNANTPLUS_ROUTES_ENABLED` | The management API under `routes.prefix` (`pennantplus`), behind `routes.middleware` (`['api', 'auth:api']`) |
+| `mcp.web.enabled` | `true` | `PENNANTPLUS_MCP_WEB_ENABLED` | The MCP server over HTTP at `mcp.web.route` (`mcp/pennantplus`), behind `mcp.web.middleware` (`['api', 'auth:api']`) |
+| `mcp.local.enabled` | `APP_ENV === 'local'` | `PENNANTPLUS_MCP_LOCAL_ENABLED` | The MCP server over stdio: `php artisan mcp:start pennantplus` |
+| `authorization.enabled` | `true` | `PENNANTPLUS_AUTHORIZATION_ENABLED` | The ability checks below. Off, every signed-in caller may take every action |
+| `abilities` | see Permissions | | The ability each action asks for |
+| `policies` | `[]` | | None: feature flags have no models |
+| `audit.enabled` | `true` | `PENNANTPLUS_AUDIT_ENABLED` | Keen recording PennantPlus's changes, and the history route and tool |
+| `cortex.enabled` | `true` | `PENNANTPLUS_CORTEX_ENABLED` | Offering the MCP tools to Cortex |
+
+Keep an authentication middleware on `routes.middleware` and `mcp.web.middleware` whatever guard you use.
 
 ## The `pennantplus` driver
 
@@ -149,6 +166,8 @@ A scoped grant counts in its scope only: a user granted `pennantplus.features.up
 
 Each check reads its ability from `pennantplus.abilities` (`view`, `update`, `update_scoped`, `purge`, `history`); point an entry at your own ability to swap it, or set it to null to drop that check and leave the route and MCP middleware alone to decide.
 
+`pennantplus.authorization.enabled` (default `true`, `PENNANTPLUS_AUTHORIZATION_ENABLED`) switches every one of these checks. Turned off, every signed-in caller passes them and may view, change and purge every flag and read the history; the route and MCP middleware still authenticate callers, and a guest is still asked. A published config from v2.0 holding a plain `'authorization' => false` is read the same way. It is a security setting: leave it on in production.
+
 Without a role store, Keystone asks your Gate, and an ability it does not know is denied. Define them there:
 
 ```php
@@ -192,7 +211,7 @@ The test suite fails while the committed document differs from a fresh export, o
 
 ## MCP server
 
-`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as ten tools behind ToolSearch: `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool`, `search-scope-models-tool`, and `list-pennantplus-history-tool` (the audit history, offered only while refactor-circus/keen is installed and `pennantplus.audit.enabled` is on). Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Enable its transports under `pennantplus.mcp`, or register it yourself behind your own auth. The web transport runs `['auth:api']` by default: an MCP client sends a Passport access token, and for the OAuth sign-in flow register laravel/mcp's `Mcp::oauthRoutes()` in your routes.
+`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as ten tools behind ToolSearch: `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool`, `search-scope-models-tool`, and `list-pennantplus-history-tool` (the audit history, offered only while refactor-circus/keen is installed and `pennantplus.audit.enabled` is on). Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Its transports are configured under `pennantplus.mcp`: the web transport is on by default at `mcp/pennantplus`, and the local one (`php artisan mcp:start pennantplus`) only while `APP_ENV=local`. Turn either off there to register the server yourself behind your own auth. The web transport runs `['api', 'auth:api']` by default: an MCP client sends a Passport access token, and for the OAuth sign-in flow register laravel/mcp's `Mcp::oauthRoutes()` in your routes.
 
 ## Events
 
@@ -211,7 +230,7 @@ When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is in
 ```php
 // config/pennantplus.php
 'cortex' => [
-    'enabled' => true,          // false leaves Cortex alone
+    'enabled' => true,          // false leaves Cortex alone (PENNANTPLUS_CORTEX_ENABLED)
     'server' => 'pennantplus',  // the server's name in Cortex
     'tools' => null,            // null for every tool, or a list of names
     // 'tags' => ['pennantplus'], // the Cortex tags, default the server name

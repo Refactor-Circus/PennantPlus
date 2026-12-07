@@ -10,10 +10,12 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 
 - The Atrium module (`dist/atrium/`) is built for Atrium 2.1 (`build.json` `shared_api` `2.0`). Atrium 2.0 refuses it; install Atrium 2.1 or later for the feature flags screen.
 - The API routes' default middleware is now `['api', 'auth:api']` (was `['api']`): a request needs a user signed in to Passport's `api` guard, and a guest gets 401.
-- The MCP web transport's default middleware is now `['auth:api']` (was `[]`). The transport is still off by default.
+- The MCP web transport's default middleware is now `['api', 'auth:api']` (was `[]`).
 - `laravel/passport` (`^13.12`) is now required.
 - Every `refactor-circus/*` constraint is `^2.1` (`refactor-circus/keystone`; `refactor-circus/cortex` in require-dev), and `dev-main` aliases `2.1.x-dev`.
 - Every API route and MCP tool now asks Keystone's `Permissions` for a named ability (see README, Permissions): `pennantplus.features.view` for every read, `pennantplus.features.update` to set or forget a global value, `pennantplus.features.update-scoped` to set or forget a value for one scope (asked in the scope's model), `pennantplus.features.purge` to purge a feature and `pennantplus.audit.view` for the history. They were open to any signed-in user before, unless `pennantplus.ability` was set. Without a role store, Keystone asks your Gate, which denies an ability it does not know, so every call is refused until you grant them.
+- The MCP web transport is now on by default (`mcp.web.enabled`, `PENNANTPLUS_MCP_WEB_ENABLED`), served at `mcp/pennantplus` behind `['api', 'auth:api']`, and the local transport (`php artisan mcp:start pennantplus`) is on while `APP_ENV=local` (`PENNANTPLUS_MCP_LOCAL_ENABLED`). Set `mcp.web.enabled` to false to keep the old behaviour.
+- The config file follows the suite's shared pattern: its own settings come first, then `routes`, `mcp`, `authorization`, `abilities`, `policies`, `audit` and `cortex`, in that order. Every switch reads an env variable: `PENNANTPLUS_ROUTES_ENABLED`, `PENNANTPLUS_MCP_WEB_ENABLED`, `PENNANTPLUS_MCP_LOCAL_ENABLED`, `PENNANTPLUS_AUTHORIZATION_ENABLED`, `PENNANTPLUS_AUDIT_ENABLED`, `PENNANTPLUS_CORTEX_ENABLED`. No key was renamed.
 - The `pennantplus.ability` config key is gone; `pennantplus.abilities` (`view`, `update`, `update_scoped`, `purge`, `history`) names the ability each check asks for, and an entry set to null drops that check.
 
 ### Upgrade
@@ -22,7 +24,8 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 - Give your `api` guard the `passport` driver in `config/auth.php`: `'api' => ['driver' => 'passport', 'provider' => 'users']`.
 - Add `Laravel\Passport\HasApiTokens` to your user model (and implement `Laravel\Passport\Contracts\OAuthenticatable`).
 - Update Atrium to 2.1 if you use the feature flags screen; its page signs the module in with Passport's cookie.
-- To keep another guard, set `routes.middleware` (e.g. `['api', 'auth:sanctum']`) and `mcp.web.middleware` (e.g. `['auth:sanctum']`) in a published `config/pennantplus.php`. A published config that already sets `routes.middleware` keeps its own value.
+- Republish the config (`php artisan vendor:publish --tag=pennantplus-config --force`) or add the new `authorization` and `policies` sections and the env-driven switches to your published copy. Set `mcp.web.enabled` to false if you do not want the MCP web transport.
+- To keep another guard, set `routes.middleware` (e.g. `['api', 'auth:sanctum']`) and `mcp.web.middleware` (e.g. `['api', 'auth:sanctum']`) in a published `config/pennantplus.php`. A published config that already sets `routes.middleware` keeps its own value.
 - Other API clients send a Passport access token in the `Authorization` header.
 - With refactor-circus/guardian, run `php artisan guardian:sync-permissions`, then grant the new `pennantplus.*` abilities to your existing roles. Roles Guardian creates from now on get them by default: `admin` gets `pennantplus.features.view`, `pennantplus.features.update-scoped` and `pennantplus.audit.view`; `pennantplus.features.update` and `pennantplus.features.purge`, which reach the whole install, and every ability for `member`, are granted by hand.
 - Without a role store, define the abilities on your Gate, e.g. `Gate::before(fn ($user, string $ability) => str_starts_with($ability, 'pennantplus.') && $user->isAdmin() ? true : null)`.
@@ -30,6 +33,8 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 
 ### Added
 
+- `pennantplus.authorization.enabled` (default `true`, `PENNANTPLUS_AUTHORIZATION_ENABLED`), with the meaning it has across the suite: off, every signed-in caller passes PennantPlus's ability checks on the API, the MCP tools and the history; the middleware still authenticates them. A plain `authorization` bool is read too.
+- `policies` (empty: feature flags have no models), so the config carries every shared section.
 - `RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities` declares the five abilities in Keystone's `Abilities` registry from `boot()`, with their default roles, so a role store can list, seed and grant them.
 
 ### Changed
