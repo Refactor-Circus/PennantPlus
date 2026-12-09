@@ -73,3 +73,8 @@ See standards.md. `architecture/dependencies` (Standards PR #4) now has packages
 - Keen also registers its own routes and MCP server in the test app. `RouteListTest` and the Scramble export must stay scoped to PennantPlus's routes; adjust the filter, not the expectation, if Keen's routes leak in.
 - Keen's history-reading rules are stricter: the whole history now needs the package rule, `viewAuditLog` or `keen.entries.view`. PennantPlus has a rule, so its readers are unaffected; UPGRADE.md says so.
 - Open questions: none.
+
+## Addendum 2026-12-09: cross-package review decisions (D-007, D-008)
+
+- Criterion 8: the base `tests/TestCase.php` always loads Keen's provider and migrations. Tests that count queries or read the query log (`PerformanceTest`, `GlobalAwareDatabaseDriverTest`, and `ActionTransactionTest` if its `DB::listen` failure injection is tripped by Keen's writes) set `pennantplus.audit.enabled` to false. `src/` gets no runtime guard for Keen: no `app()->bound()` check and no `NullAuditTrail` binding.
+- Criteria 4 and 9: the history permission is PennantPlus's own `pennantplus.audit.view` (`pennantplus.abilities.history`, declared in `PennantPlusAbilities`), registered with `Keen::authorizeHistory('pennantplus', ...)`. It is never Keen's `keen.entries.view`.
