@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class PurgeFeatureRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsTo('purge');
+    }
+
     public function rules(): array
     {
         return PurgeFeatureData::rules();

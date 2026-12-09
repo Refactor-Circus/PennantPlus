@@ -12,14 +12,32 @@ use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
  *
  * Validation rules come from the Data of the Action the request wraps, and
  * `persist()` calls that same Action. Feature flags have no model to hold a
- * policy, so every request is authorized against the `pennantplus.ability` Gate ability
- * when one is configured, rather than through the Keystone authorizer.
+ * policy, so each request's `authorize()` asks for the PennantPlus ability
+ * of its action (`pennantplus.abilities.*`) rather than a policy.
  */
 abstract class Request extends KeystoneRequest
 {
-    public function authorize(): bool
+    /**
+     * Whether the user may take the action: `view`, `update`,
+     * `update_scoped`, `purge` or `history`.
+     */
+    protected function allowsTo(string $action): bool
     {
-        return app(FeatureFlagManager::class)->allowsManagement($this->user());
+        return $this->features()->allows($this->user(), $action);
+    }
+
+    /**
+     * Whether the user may set or forget a value for the scope the input
+     * names, globally or in that scope.
+     */
+    protected function allowsChange(): bool
+    {
+        return $this->features()->allowsChange($this->user(), $this->all());
+    }
+
+    protected function features(): FeatureFlagManager
+    {
+        return app(FeatureFlagManager::class);
     }
 
     /**

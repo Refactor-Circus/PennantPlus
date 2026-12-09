@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class CheckFeatureRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     public function rules(): array
     {
         return CheckFeatureData::rules();

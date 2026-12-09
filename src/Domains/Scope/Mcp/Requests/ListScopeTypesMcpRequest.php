@@ -10,6 +10,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
 
 final class ListScopeTypesMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     protected function handle(array $validated): ResponseFactory
     {
         return $this->structuredCollection(app(ListScopeTypesAction::class)->execute());

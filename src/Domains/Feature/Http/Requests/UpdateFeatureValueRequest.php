@@ -15,6 +15,11 @@ use RefactorCircus\PennantPlus\Http\Request;
  */
 final class UpdateFeatureValueRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsChange();
+    }
+
     public function rules(): array
     {
         return UpdateFeatureValueData::rules();

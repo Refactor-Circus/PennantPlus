@@ -45,13 +45,13 @@ it('matches the committed openapi.json when exported again', function (): void {
         ->toBe(pennantPlusDecodedOpenApi(pennantPlusCommittedOpenApi()));
 });
 
-it('describes PennantPlus 2.0.0 as an OpenAPI 3 document', function (): void {
+it('describes PennantPlus 2.1.0 as an OpenAPI 3 document', function (): void {
     $document = pennantPlusDecodedOpenApi(pennantPlusCommittedOpenApi());
     $info = (array) $document['info'];
 
     expect((string) $document['openapi'])->toStartWith('3.')
         ->and($info['title'])->toBe('PennantPlus')
-        ->and($info['version'])->toBe('2.0.0');
+        ->and($info['version'])->toBe('2.1.0');
 });
 
 it('serves every operation under the pennantplus route prefix', function (): void {

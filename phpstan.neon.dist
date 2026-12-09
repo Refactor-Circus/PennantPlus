@@ -3,4 +3,7 @@ parameters:
     paths:
         - src
         - config
+    # The package's own config, where env() belongs (the PENNANTPLUS_* switches).
+    configDirectories:
+        - %currentWorkingDirectory%/config
     tmpDir: build/phpstan

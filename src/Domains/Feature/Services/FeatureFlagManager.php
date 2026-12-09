@@ -16,13 +16,16 @@ use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Database\Query\Grammars\SqlServerGrammar;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Laravel\Pennant\Drivers\Decorator;
 use Laravel\Pennant\Feature;
+use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue;
 use RefactorCircus\PennantPlus\Domains\Scope\Data\ScopeModel;
+use RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities;
 use ReflectionClass;
 use stdClass;
 use Symfony\Component\Finder\Finder;
@@ -412,18 +415,54 @@ class FeatureFlagManager
     }
 
     /**
-     * Whether the user (or a guest) may manage feature flags: always, unless
-     * `pennantplus.ability` names a Gate ability to check.
+     * Whether the user (or a guest) may take an action on feature flags:
+     * `view`, `update` (a global value), `update_scoped`, `purge` or
+     * `history`. Keystone's `Permissions` answers the ability the action's
+     * `pennantplus.abilities.*` entry names, in the scope when one is given;
+     * an entry set to null lets the route and MCP middleware decide alone.
+     * With `pennantplus.authorization.enabled` off, every signed-in user may
+     * take every action; a guest is still asked.
      */
-    public function allowsManagement(?Authenticatable $user): bool
+    public function allows(?Authenticatable $user, string $action, mixed $scope = null): bool
     {
-        $ability = config('pennantplus.ability');
+        $default = PennantPlusAbilities::CONFIG[$action] ?? throw new InvalidArgumentException(sprintf('PennantPlus has no [%s] ability.', $action));
+
+        if ($user !== null && ! app(PackageRegistry::class)->get('pennantplus')->authorizes()) {
+            return true;
+        }
+
+        $ability = config()->has('pennantplus.abilities.'.$action) ? config('pennantplus.abilities.'.$action) : $default;
 
         if (! is_string($ability) || $ability === '') {
             return true;
         }
 
-        return Gate::forUser($user)->allows($ability);
+        return app(Permissions::class)->allows($user, $ability, $scope);
+    }
+
+    /**
+     * Whether the user may set or forget a value for the scope the input
+     * names: `update` for the global scope, otherwise `update_scoped`, asked
+     * in the scope's model when it is a configured scope model. Input naming
+     * no scope that exists is asked about globally, so validation answers it
+     * for those allowed.
+     *
+     * @param  array<array-key, mixed>  $input
+     */
+    public function allowsChange(?Authenticatable $user, array $input): bool
+    {
+        try {
+            $scope = $this->scopeFromInput($input);
+            $value = $this->scopeValue($scope);
+        } catch (ValidationException|ModelNotFoundException) {
+            return $this->allows($user, 'update_scoped');
+        }
+
+        if ($scope === Feature::serializeScope(null)) {
+            return $this->allows($user, 'update');
+        }
+
+        return $this->allows($user, 'update_scoped', $value instanceof Model ? $value : null);
     }
 
     /**
@@ -431,7 +470,7 @@ class FeatureFlagManager
      * or a `scope_type` (`global`, `other`, a configured model) with its
      * `scope_id`. Without either, the global scope.
      *
-     * @param  array<string, mixed>  $input
+     * @param  array<array-key, mixed>  $input
      *
      * @throws ValidationException when the picked model does not exist
      */

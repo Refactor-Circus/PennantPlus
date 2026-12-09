@@ -12,6 +12,11 @@ use RefactorCircus\PennantPlus\Http\Request;
 
 final class IndexFeatureValuesRequest extends Request
 {
+    public function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     public function rules(): array
     {
         return ListFeatureValuesData::rules();

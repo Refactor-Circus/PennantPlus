@@ -4,12 +4,25 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Laravel\Pennant\Feature;
 use RefactorCircus\PennantPlus\Tests\Fixtures\Features\Billing\InvoicingFeature;
 
 beforeEach(function (): void {
     config(['pennantplus.scopes' => [User::class => ['search' => ['name', 'email'], 'title' => 'email']]]);
+
+    signInToApi();
+});
+
+it('ships the api behind passport\'s api guard', function (): void {
+    expect(config('pennantplus.routes.middleware'))->toBe(['api', 'auth:api'])
+        ->and(app('router')->getRoutes()->getByName('pennantplus.features.index')?->gatherMiddleware())->toContain('auth:api');
+
+    auth()->forgetGuards();
+
+    $this->getJson(route('pennantplus.features.index'))->assertUnauthorized();
+    $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertUnauthorized();
+
+    $this->assertDatabaseMissing('features', ['name' => 'beta']);
 });
 
 it('lists features with their stored global value and override count', function (): void {
@@ -153,20 +166,4 @@ it('searches the models of a scope type', function (): void {
         ->assertJsonPath('data.0.scope', Feature::serializeScope($bob));
 
     $this->getJson(route('pennantplus.scopes.models', ['type' => 'App\\Nope', 'q' => 'bob']))->assertNotFound();
-});
-
-it('checks the configured ability on every endpoint', function (): void {
-    config(['pennantplus.ability' => 'manageFeatures']);
-    Gate::define('manageFeatures', fn (?User $user): bool => false);
-
-    // Guests are told to sign in; signed-in users without the ability are refused.
-    $this->getJson(route('pennantplus.features.index'))->assertUnauthorized();
-    $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertUnauthorized();
-
-    $this->actingAs(makeUser());
-
-    $this->getJson(route('pennantplus.features.index'))->assertForbidden();
-    $this->putJson(route('pennantplus.values.update'), ['feature' => 'beta', 'scope_type' => 'global', 'value' => true])->assertForbidden();
-
-    $this->assertDatabaseMissing('features', ['name' => 'beta']);
 });

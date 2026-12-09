@@ -129,21 +129,21 @@ it('documents the OpenAPI document and the TypeScript client in the README', fun
     expect($section)
         ->toContain('openapi.json')
         ->toContain('@refactor-circus/pennantplus-client')
-        ->toContain('#v2.0.0')
+        ->toContain('#v2.1.0')
         ->toContain('createPennantPlusClient(')
         ->toContain('composer client:generate');
 });
 
-it('names Atrium v2 as the optional UI, and Atrium only so outside the Atrium module section', function (): void {
+it('names Atrium 2.1 as the optional UI, and Atrium only so outside the Atrium module section', function (): void {
     $readme = str_replace("\r\n", "\n", pennantPlusDocument('README.md'));
     $section = pennantPlusSection($readme, '## Atrium module');
 
-    expect($readme)->toContain('Atrium v2')
+    expect($readme)->toContain('Atrium 2.1')
         ->and($section)->not->toBe('');
 
     $lines = array_filter(
         explode("\n", str_replace("## Atrium module\n".$section, '', $readme)),
-        fn (string $line): bool => stripos($line, 'atrium') !== false && ! str_contains($line, 'Atrium v2'),
+        fn (string $line): bool => stripos($line, 'atrium') !== false && ! str_contains($line, 'Atrium 2.1'),
     );
 
     expect(array_values($lines))->toBe([]);
@@ -170,6 +170,29 @@ it('describes the API, the MCP server and the client in the Boost skill, and no 
         ->not->toContain('The Atrium page')
         ->not->toContain('atrium.pennant')
         ->not->toContain('Atrium::screens()');
+});
+
+it('has a v2.1.0 changelog section for Atrium 2.1 and Passport', function (): void {
+    $changelog = pennantPlusDocument('CHANGELOG.md');
+    $release = pennantPlusSection($changelog, '## [v2.1.0]');
+
+    expect($changelog)->toContain('compare/v2.1.0...main')
+        ->and(pennantPlusSection($release, '### Breaking'))
+        ->toContain('Atrium 2.0 refuses it')
+        ->toContain("['api', 'auth:api']")
+        ->toContain('laravel/passport')
+        ->and(pennantPlusSection($release, '### Upgrade'))
+        ->toContain('passport:install')
+        ->toContain('HasApiTokens');
+});
+
+it('documents the Passport setup and how to keep another guard in the README', function (): void {
+    expect(pennantPlusSection(pennantPlusDocument('README.md'), '### Authentication'))
+        ->toContain('php artisan passport:install')
+        ->toContain("'driver' => 'passport'")
+        ->toContain('HasApiTokens')
+        ->toContain('CreateFreshApiToken')
+        ->toContain('auth:sanctum');
 });
 
 it('has a v2.0.0 changelog section with Breaking, Upgrade and Added', function (): void {

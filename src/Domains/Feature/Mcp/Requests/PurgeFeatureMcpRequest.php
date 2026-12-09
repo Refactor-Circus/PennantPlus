@@ -11,6 +11,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
 
 final class PurgeFeatureMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsTo('purge');
+    }
+
     protected function rules(): array
     {
         return PurgeFeatureData::rules();

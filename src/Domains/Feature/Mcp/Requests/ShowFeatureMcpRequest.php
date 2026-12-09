@@ -12,6 +12,11 @@ use RefactorCircus\PennantPlus\Mcp\Request;
 
 final class ShowFeatureMcpRequest extends Request
 {
+    protected function authorize(): bool
+    {
+        return $this->allowsTo('view');
+    }
+
     protected function rules(): array
     {
         return ShowFeatureData::rules();
