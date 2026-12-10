@@ -2,7 +2,27 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v3.0.1...HEAD)
 
-To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
+### Changed
+
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v3.0.1](https://github.com/Refactor-Circus/PennantPlus/compare/v3.0.0...v3.0.1) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
+## [v3.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...v3.0.0) - 2026-12-09
+
+Released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
 
 ### Breaking
 
@@ -19,16 +39,6 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3
 - Cortex 3.0 offers the MCP server and its tools to agents on its own: PennantPlus no longer registers with Cortex, and `pennantplus.cortex.*` (`enabled`, `server`, `tools`, `tags`) still decides what Cortex takes. The history tool Keen adds is offered too while PennantPlus audits.
 - `openapi.json` and the client document `GET /history` from Keen's controller; its 404 reads "No audit log is available."
 - The README, the config banners for `audit` and `cortex`, and the Boost skill describe the v3 wiring.
-
-## [v3.0.1](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...v3.0.1) - 2026-12-10
-
-### Changed
-
-- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
-
-### Fixed
-
-- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
 
 ## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - 2026-12-09
 
