@@ -89,3 +89,20 @@ Docs and release notes (criteria 15 to 18).
 ### Deviations
 
 - `AGENTS.md` is outside the group's file list. `CLAUDE.md` is a symlink to it, so editing CLAUDE.md means writing AGENTS.md. `DocumentationTest` also requires the two to match.
+
+## Group 2
+
+Retry. The earlier group 2 work (cc39022) was already committed, and its tasks were ticked.
+
+### Files
+
+- `CHANGELOG.md`: added the missing blank line between the "Unreleased" section and the `## [v2.1.0]` heading. No other change.
+- I checked `UPGRADE.md`, `README.md`, the `audit` and `cortex` banners in `config/pennantplus.php`, the Boost skill and `CLAUDE.md`/`AGENTS.md` against criteria 15 to 17. Each point they require is covered, and none of them uses a name that `NoKeystoneV2ApisTest` bans.
+
+### Tests
+
+- No test was run in this retry. The gate runs `composer test` and `vendor/bin/pest` (criterion 18, task 2.4).
+
+### Deviations
+
+None.

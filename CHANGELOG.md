@@ -19,6 +19,7 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3
 - Cortex 3.0 offers the MCP server and its tools to agents on its own: PennantPlus no longer registers with Cortex, and `pennantplus.cortex.*` (`enabled`, `server`, `tools`, `tags`) still decides what Cortex takes. The history tool Keen adds is offered too while PennantPlus audits.
 - `openapi.json` and the client document `GET /history` from Keen's controller; its 404 reads "No audit log is available."
 - The README, the config banners for `audit` and `cortex`, and the Boost skill describe the v3 wiring.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared module API is 2.0, so PennantPlus's Atrium module is rebuilt against the 2.1 SDK. Atrium 2.1 also moved its API to Laravel Passport, and its page sets Passport's `laravel_token` cookie, so PennantPlus's API now ships behind Passport's `auth:api` guard too: the module reaches it with that cookie and no setup of its own. The JSON API's paths and payloads, the MCP tools, the Actions, the events, the driver and the gate are unchanged, but every route and tool now asks for a named PennantPlus ability, which a role store (or your Gate) grants.
