@@ -106,3 +106,18 @@ Retry. The earlier group 2 work (cc39022) was already committed, and its tasks w
 ### Deviations
 
 None.
+
+## Rework round 1
+
+### Fixes
+
+- Blocker (gate): `tests/Feature/Mcp/OutputSchemaTest.php` expected 8 structured tools. Removing `ListPennantPlusHistoryTool` leaves 7, so the count now expects 7.
+
+### Tests
+
+- `composer test:unit`: 203 passed (642 assertions).
+- `composer test`: phpstan 0 errors, pint passed, Pest 203 passed with 100% coverage, and the second Pest run 7 passed.
+
+### Deviations
+
+None.
