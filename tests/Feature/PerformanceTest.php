@@ -15,6 +15,11 @@ use RefactorCircus\PennantPlus\Domains\Feature\Data\UpdateFeatureValueData;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 
+beforeEach(function (): void {
+    // These tests count PennantPlus's own queries: keep Keen's audit writes out.
+    config(['pennantplus.audit.enabled' => false]);
+});
+
 /**
  * Run the callback and return the SQL of every query it ran.
  *

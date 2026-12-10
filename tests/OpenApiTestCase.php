@@ -8,6 +8,7 @@ use Dedoc\Scramble\ScrambleServiceProvider;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 use Workbench\App\Providers\WorkbenchServiceProvider;
 
@@ -26,6 +27,7 @@ abstract class OpenApiTestCase extends Orchestra
         return [
             PennantServiceProvider::class,
             McpServiceProvider::class,
+            KeenServiceProvider::class,
             PennantPlusServiceProvider::class,
             ScrambleServiceProvider::class,
             WorkbenchServiceProvider::class,

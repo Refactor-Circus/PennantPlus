@@ -208,15 +208,16 @@ return [
     | Auditing
     |--------------------------------------------------------------------------
     |
-    | PennantPlus keeps no audit log of its own. With refactor-circus/keen
-    | installed, Keen records every flag change PennantPlus makes, and
-    | PennantPlus serves the history on its `GET /pennantplus/history` route
-    | and its history MCP tool. Without Keen none of that exists.
+    | PennantPlus keeps no audit log of its own: refactor-circus/keen, which
+    | it requires, records every flag change PennantPlus makes. Keen also
+    | serves their history, on the `GET /pennantplus/history` route
+    | (`pennantplus.history.index`) and the `list-pennantplus-history-tool`
+    | MCP tool, both asking the `history` ability below.
     |
     | enabled: On by default (PENNANTPLUS_AUDIT_ENABLED). Set to false to keep
-    |          PennantPlus out of the audit log even while Keen is installed:
-    |          Keen records nothing of PennantPlus's, and PennantPlus offers
-    |          no history.
+    |          PennantPlus out of the audit log: Keen records nothing of
+    |          PennantPlus's, the history route answers 404 and the history
+    |          tool is not offered.
     |
     */
 
@@ -229,15 +230,18 @@ return [
     | Cortex
     |--------------------------------------------------------------------------
     |
-    | With refactor-circus/cortex installed, the MCP server is registered with
-    | it, so its instructions can be overridden, and the tools join its
-    | registry, so Cortex agents can inspect and change feature flags.
+    | With refactor-circus/cortex installed, Cortex picks up PennantPlus's
+    | MCP server on its own (PennantPlus calls nothing in Cortex) and reads
+    | this section: the server is registered with it, so its instructions
+    | can be overridden, and the tools join its registry, so Cortex agents
+    | can inspect and change feature flags.
     |
-    | enabled: Offer PennantPlus's tools to Cortex. On by default
+    | enabled: Offer PennantPlus's server and tools to Cortex. On by default
     |          (PENNANTPLUS_CORTEX_ENABLED).
-    | server:  The MCP server whose tools are offered.
+    | server:  The name the MCP server is registered under in Cortex.
     | tools:   Limits which tools are offered (null offers all), e.g.
     |          ['list-features-tool', 'check-feature-tool'].
+    | tags:    The tools' Cortex tags (not set: the server name).
     |
     */
 

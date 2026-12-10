@@ -8,6 +8,8 @@ use Laravel\Pennant\Feature;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
 
 beforeEach(function (): void {
+    // These tests read the query log: keep Keen's audit writes out of it.
+    config(['pennantplus.audit.enabled' => false]);
     config(['pennant.stores.database.driver' => 'pennantplus']);
     Feature::forgetDrivers();
 });

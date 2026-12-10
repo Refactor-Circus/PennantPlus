@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\PennantPlus;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -24,9 +25,7 @@ class PennantPlusServiceProvider extends PackageServiceProvider
     {
         return Package::make('pennantplus', __NAMESPACE__)
             ->label('PennantPlus')
-            ->server(PennantPlusServer::class)
-            // The history of flag changes needs its own ability.
-            ->authorizeHistory(fn (?Authenticatable $user): bool => $this->app->make(FeatureFlagManager::class)->allows($user, 'history'));
+            ->server(PennantPlusServer::class);
     }
 
     public function register(): void
@@ -42,15 +41,14 @@ class PennantPlusServiceProvider extends PackageServiceProvider
     {
         PennantPlusAbilities::define($this->app->make(Abilities::class));
 
-        $this->registerMcpServer();
+        // Keen serves the history route and tool; reading the history of flag
+        // changes needs PennantPlus's own ability.
+        Keen::authorizeHistory('pennantplus', fn (?Authenticatable $user): bool => $this->app->make(FeatureFlagManager::class)->allows($user, 'history'));
 
-        $this->loadHistoryRoutes();
+        $this->registerMcpServer();
 
         // A missing scope model answers the API with a plain JSON 404.
         $this->registerNotFoundResponses();
-
-        // Cortex is optional: agents get the PennantPlus tools only when it is loaded.
-        $this->registerCortex();
 
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'pennantplus');
 

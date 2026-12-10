@@ -31,12 +31,47 @@ function pennantPlusWithoutAtriumJob(): string
     return pennantPlusWorkflowJob('without-atrium');
 }
 
-it('requires no suite package but keystone', function (): void {
-    $require = array_keys((array) pennantPlusComposerManifest()['require']);
+it('requires no suite package but keystone and keen', function (): void {
+    $require = (array) pennantPlusComposerManifest()['require'];
+    $suite = array_filter($require, fn (string $package): bool => str_starts_with($package, 'refactor-circus/'), ARRAY_FILTER_USE_KEY);
+    ksort($suite);
 
-    expect($require)->not->toContain('refactor-circus/atrium')
-        ->and(array_values(array_filter($require, fn (string $package): bool => str_starts_with($package, 'refactor-circus/'))))
-        ->toBe(['refactor-circus/keystone']);
+    expect(array_keys($require))->not->toContain('refactor-circus/atrium')
+        ->and($suite)->toBe([
+            'refactor-circus/keen' => '^3.0',
+            'refactor-circus/keystone' => '^3.0',
+        ]);
+});
+
+it('requires cortex v3 for development only, and keen at runtime only', function (): void {
+    $manifest = pennantPlusComposerManifest();
+
+    expect((array) $manifest['require-dev'])->toHaveKey('refactor-circus/cortex')
+        ->and($manifest['require-dev']['refactor-circus/cortex'])->toBe('^3.0')
+        ->and((array) $manifest['require-dev'])->not->toHaveKey('refactor-circus/keen');
+});
+
+it('suggests no cortex and leaves no empty suggest', function (): void {
+    $manifest = pennantPlusComposerManifest();
+
+    expect((array) ($manifest['suggest'] ?? []))->not->toHaveKey('refactor-circus/cortex');
+
+    if (array_key_exists('suggest', $manifest)) {
+        expect((array) $manifest['suggest'])->not->toBeEmpty();
+    }
+});
+
+it('resolves keen from its vcs repository', function (): void {
+    $repositories = (array) pennantPlusComposerManifest()['repositories'];
+
+    expect($repositories)->toContain([
+        'type' => 'vcs',
+        'url' => 'https://github.com/Refactor-Circus/Keen.git',
+    ]);
+});
+
+it('aliases main as 3.0.x-dev', function (): void {
+    expect(pennantPlusComposerManifest()['extra']['branch-alias']['dev-main'] ?? null)->toBe('3.0.x-dev');
 });
 
 it('names atrium in no require, require-dev, suggest or conflict entry', function (string $section): void {

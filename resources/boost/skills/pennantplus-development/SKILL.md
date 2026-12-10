@@ -28,7 +28,10 @@ PennantPlus has no server-rendered UI. It ships its Atrium 2.1 front-end module 
 ```bash
 composer require refactor-circus/pennantplus
 php artisan vendor:publish --tag="pennantplus-config"
+php artisan migrate # refactor-circus/keen's audit tables; Keen is required
 ```
+
+PennantPlus 3.x requires `refactor-circus/keystone` `^3.0` and `refactor-circus/keen` `^3.0`; upgrade every suite package together (see `UPGRADE.md`, "Upgrading to 3.0 from 2.x").
 
 ```php
 // config/pennant.php — same options as the `database` driver
@@ -99,7 +102,7 @@ A scope is picked with `scope` (as Pennant stores it: `__laravel_null`, `App\Mod
 - `DELETE /pennantplus/values` `{feature, scope|scope_type+scope_id}` — forget one scope's value so it follows global again. MCP `forget-feature-value-tool`.
 - `GET /pennantplus/scopes` — scope types (cached for `scope_types_cache_seconds`; writes forget the cache). MCP `list-scope-types-tool`.
 - `GET /pennantplus/scopes/{type}/models?q=` — find models of a configured type, with the serialized `scope` to reuse. MCP `search-scope-models-tool`.
-- `GET /pennantplus/history?subject_type=&subject_id=&action=&cursor=&per_page=` — the package's audit entries, newest first; 404 until refactor-circus/keen is installed (or while `pennantplus.audit.enabled` is false). MCP `list-pennantplus-history-tool`.
+- `GET /pennantplus/history?subject_type=&subject_id=&action=&cursor=&per_page=` (`pennantplus.history.index`) — the package's audit entries, newest first, served by refactor-circus/keen under PennantPlus's `pennantplus.audit.view` ability (registered with `Keen::authorizeHistory('pennantplus', ...)` in the provider's `boot()`); 404 while `pennantplus.audit.enabled` is false. MCP `list-pennantplus-history-tool`, which Keen adds to the PennantPlus server (not in `PennantPlusServer::TOOLS`) while auditing is on. Never declare a history route or tool in PennantPlus.
 
 Class-based feature names contain backslashes; URL-encode them in paths. Guests get 401, signed-in users without the route's ability 403. Every MCP tool with structured content declares an `outputSchema()`.
 
@@ -136,11 +139,11 @@ const { data, error } = await pennant.GET('/values', { params: { query: { featur
 
 ### 8. Cortex
 
-With `refactor-circus/cortex` installed, the MCP server registers with Cortex as `pennantplus` and every tool joins its tool registry tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. Nothing to register in the app. Configure under `pennantplus.cortex`: `enabled` (false leaves Cortex alone), `server` (the name in Cortex), `tools` (null for all, or a list of tool names). Names already registered in the app's `config/cortex.php` are left alone.
+With `refactor-circus/cortex` 3.x installed, Cortex picks up the PennantPlus MCP server on its own: it registers it as `pennantplus`, and every tool (Keen's history tool too, while auditing is on) joins its tool registry as `pennantplus__{tool}` (e.g. `pennantplus__check-feature-tool`; the MCP server itself keeps the bare names) tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. PennantPlus calls nothing in Cortex and does not require it, and there is nothing to register in the app. Configure under `pennantplus.cortex`, which Cortex reads: `enabled` (false keeps PennantPlus out of Cortex), `server` (the name in Cortex), `tools` (null for all, or a list of bare tool names), `tags`. Names already registered in the app's `config/cortex.php` are left alone.
 
 ### 9. React to changes
 
-Every write fires an action event pair from `RefactorCircus\PennantPlus\Domains\Feature\Events`: `FeatureValueUpdating`/`FeatureValueUpdated`, `FeatureValueDeleting`/`FeatureValueDeleted`, `FeaturePurging`/`FeaturePurged` (suffixed `ActionEvent`). Reads fire pairs too (`FeaturesListing`, `FeatureShowing`, `FeatureChecking`, `FeatureValuesListing`, and in `Domains\Scope\Events` `ScopeTypesListing`, `ScopeModelsSearching`, with their `-ed`/`Shown` partners); the audit log skips them. Listen to `RefactorCircus\Keystone\Contracts\ActionFinishedEvent` (from refactor-circus/keystone) for all of them; writes run in one transaction on the Pennant store's connection (`FeatureFlagManager::transaction()`) and finished events fire after commit. Starting events carry the input Data (`$event->data`), plus the serialized `$event->scope` on the value events. A stored value's audit entry (refactor-circus/keen) has no subject and carries `feature`, `scope` and `value` context (`FeatureValueUpdatedActionEvent` implements `RefactorCircus\Keystone\Audit\Contracts\Auditable`).
+Every write fires an action event pair from `RefactorCircus\PennantPlus\Domains\Feature\Events`: `FeatureValueUpdating`/`FeatureValueUpdated`, `FeatureValueDeleting`/`FeatureValueDeleted`, `FeaturePurging`/`FeaturePurged` (suffixed `ActionEvent`). Reads fire pairs too (`FeaturesListing`, `FeatureShowing`, `FeatureChecking`, `FeatureValuesListing`, and in `Domains\Scope\Events` `ScopeTypesListing`, `ScopeModelsSearching`, with their `-ed`/`Shown` partners); the audit log skips them. Listen to `RefactorCircus\Keystone\Contracts\ActionFinishedEvent` (from refactor-circus/keystone) for all of them; writes run in one transaction on the Pennant store's connection (`FeatureFlagManager::transaction()`) and finished events fire after commit. Starting events carry the input Data (`$event->data`), plus the serialized `$event->scope` on the value events. A stored value's audit entry (refactor-circus/keen) has no subject and carries `feature`, `scope` and `value` context (`FeatureValueUpdatedActionEvent` implements `RefactorCircus\Keen\Audit\Contracts\Auditable`).
 
 ## Rules, References, and Templates
 

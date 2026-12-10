@@ -2,11 +2,14 @@
 
 namespace Workbench\App\Providers;
 
+use Dedoc\Scramble\Scramble;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
+use RefactorCircus\Keystone\Http\Resources\JsonResource;
+use RefactorCircus\Keystone\Http\Resources\ResourceCollection;
 use Workbench\App\Http\Middleware\SignInWorkbenchUser;
 use Workbench\App\Models\User;
 
@@ -68,6 +71,15 @@ class WorkbenchServiceProvider extends ServiceProvider
         // No role store here, so the Gate grants the demo user every
         // PennantPlus ability, as an application's own rule would.
         Gate::before(fn (User $user, string $ability): ?bool => str_starts_with($ability, 'pennantplus.') ? true : null);
+
+        // Scramble reads vendor classes by reflection but parses any other
+        // file. A sibling checkout symlinked into vendor/ (composer.local.json)
+        // resolves outside it, so pin Keystone's resource bases to reflection:
+        // the document is then the same however Keystone is installed.
+        Scramble::infer()->configure()->buildDefinitionsUsingReflectionFor([
+            JsonResource::class,
+            ResourceCollection::class,
+        ]);
 
         // Closure features, defined the way an application would.
         Feature::define('dark-mode', fn (mixed $scope): bool => false);
