@@ -11,8 +11,10 @@ use Laravel\Passport\PassportServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 use RefactorCircus\PennantPlus\Tests\Concerns\ConfiguresPassport;
+use ReflectionClass;
 
 abstract class TestCase extends Orchestra
 {
@@ -26,6 +28,8 @@ abstract class TestCase extends Orchestra
             PennantServiceProvider::class,
             PassportServiceProvider::class,
             McpServiceProvider::class,
+            // Keen records PennantPlus's actions and serves its history.
+            KeenServiceProvider::class,
             PennantPlusServiceProvider::class,
         ];
     }
@@ -33,6 +37,9 @@ abstract class TestCase extends Orchestra
     protected function defineDatabaseMigrations(): void
     {
         $this->loadMigrationsFrom(dirname(__DIR__).'/vendor/laravel/pennant/database/migrations');
+
+        // Keen's audit tables, from wherever Composer installed it.
+        $this->loadMigrationsFrom(dirname((string) (new ReflectionClass(KeenServiceProvider::class))->getFileName(), 2).'/database/migrations');
     }
 
     protected function defineEnvironment($app): void

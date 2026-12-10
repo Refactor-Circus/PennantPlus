@@ -7,7 +7,7 @@ namespace RefactorCircus\PennantPlus\Domains\Feature\Events;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use RefactorCircus\Keystone\Audit\Contracts\Auditable;
+use RefactorCircus\Keen\Audit\Contracts\Auditable;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue;
 

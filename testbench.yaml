@@ -4,6 +4,8 @@ providers:
   - Laravel\Pennant\PennantServiceProvider
   - Laravel\Passport\PassportServiceProvider
   - Laravel\Mcp\Server\McpServiceProvider
+  # Keen records PennantPlus's actions and serves its history route and tool.
+  - RefactorCircus\Keen\KeenServiceProvider
   - RefactorCircus\PennantPlus\PennantPlusServiceProvider
   # Dev only: `scramble:export` writes openapi.json from the JSON API.
   - Dedoc\Scramble\ScrambleServiceProvider
@@ -13,6 +15,8 @@ migrations:
   - workbench/database/migrations
   # Pennant's features table, which the `pennantplus` store writes to.
   - vendor/laravel/pennant/database/migrations
+  # Keen's audit tables, which hold PennantPlus's history.
+  - vendor/refactor-circus/keen/database/migrations
   # refactor-circus/cortex is a dev dependency and auto-discovered, so the demo runs with it.
   - vendor/refactor-circus/cortex/database/migrations
 

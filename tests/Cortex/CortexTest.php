@@ -12,7 +12,7 @@ use RefactorCircus\Cortex\Domains\ConcreteServer\Services\McpServerRegistry;
 use RefactorCircus\Cortex\Domains\Tool\Actions\CreateToolDescriptionVersionAction;
 use RefactorCircus\Cortex\Domains\Tool\Data\CreateToolDescriptionVersionData;
 use RefactorCircus\Cortex\Domains\Tool\Services\ToolRegistry;
-use RefactorCircus\Keystone\Cortex\CortexIntegration;
+use RefactorCircus\Cortex\Facades\Cortex;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\ListFeaturesTool;
 use RefactorCircus\PennantPlus\Mcp\PennantPlusServer;
@@ -30,10 +30,14 @@ it('offers every PennantPlus tool to Cortex agents under its own name', function
 
     $names = array_map(fn (string $class): string => app($class)->name(), PennantPlusServer::TOOLS);
 
-    expect(PennantPlusServer::TOOLS)->toHaveCount(10)
+    expect(PennantPlusServer::TOOLS)->toHaveCount(9)
         ->and(array_diff($names, $tools->names()))->toBe([])
         ->and($tools->get('list-features-tool'))->toBeInstanceOf(AgentTool::class)
         ->and($tools->tagsFor('list-features-tool'))->toContain('pennantplus');
+
+    foreach ($names as $name) {
+        expect($tools->tagsFor($name))->toContain('pennantplus');
+    }
 });
 
 it('offers only the tools listed in config', function (): void {
@@ -81,7 +85,7 @@ it('lets an agent call a PennantPlus tool with its arguments', function (): void
 });
 
 it('stays out of Cortex when turned off', function (): void {
-    $integration = CortexIntegration::for(app(PackageRegistry::class)->get('pennantplus'));
+    $integration = Cortex::packages()->for(app(PackageRegistry::class)->get('pennantplus'));
 
     expect($integration->active())->toBeTrue();
 

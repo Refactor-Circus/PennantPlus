@@ -126,8 +126,7 @@ it('lets a user with only its ability through every route', function (string $me
     $status = $this->{$method}(route($route, $method === 'getJson' ? $parameters : array_intersect_key($parameters, ['feature' => true])), $parameters)
         ->status();
 
-    // The history route answers 404 while Keen is not installed.
-    expect($status)->toBeIn($route === 'pennantplus.history.index' ? [404] : [200, 204]);
+    expect($status)->toBeIn([200, 204]);
 })->with(routeAbilities());
 
 it('asks guests to sign in', function (): void {

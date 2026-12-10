@@ -1,0 +1,28 @@
+# Build
+
+## Group 1 (salvaged)
+
+The build agent ended without returning a result. There was no index lock and no merge or rebase in progress.
+
+### What was found
+
+The agent's work was uncommitted in the job worktree, and it covered tasks 1.1 to 1.4:
+
+- `composer.json`: Keen and Keystone `^3.0` in `require`, Cortex `^3.0` in `require-dev`, no `suggest`, a Keen `vcs` repository, and the `3.0.x-dev` alias. `composer.local.json` (gitignored) has the same change, with the Keystone, Keen and Cortex worktree `path` repositories first. `vendor/refactor-circus/{keystone,keen,cortex}` are symlinked to those worktrees, and PHPStan's generated config includes Larastan.
+- `PennantPlusServiceProvider`: `authorizeHistory()`, `loadHistoryRoutes()` and `registerCortex()` are removed. `boot()` adds `Keen::authorizeHistory('pennantplus', ...)`, which asks `FeatureFlagManager::allows($user, 'history')` (D-008). `ListPennantPlusHistoryTool` and its `TOOLS` entry are deleted. `FeatureValueUpdatedActionEvent` uses Keen's `Auditable`.
+- Tests: `ComposerTest` covers criteria 1 to 3, and the new `NoKeystoneV2ApisTest` covers criterion 7. `HistoryTest` is rewritten for criteria 9 and 10. `AuditContextTest`, `AuthorizationTest` (200), `CortexTest` (`Cortex::packages()->for()`, count 9) and `WithoutCortexTest` are updated. `TestCase` and `OpenApiTestCase` boot Keen, and `testbench.yaml` lists Keen's provider and migrations. `PerformanceTest` and `GlobalAwareDatabaseDriverTest` turn `pennantplus.audit.enabled` off (D-007).
+- `ActionTransactionTest` is unchanged: it fakes the finished event, and its `DB::listen` failure fires on the first query, so Keen's writes cannot trip it.
+- `RouteListTest` is unchanged: it still expects `pennantplus.history.index`.
+- Generated files: `openapi.json`, `client/openapi.json` and `client/src/schema.d.ts` are regenerated. The only change is Keen's 404 message, "No audit log is available." The atrium bundle is rebuilt, and only the input hash in `dist/atrium/build.json` changed.
+
+During the salvage, Pint (`src`, `tests`) and PHPStan (0 errors) passed. Pest was not run: the gate runs it.
+
+### What was committed
+
+The group's paths listed above.
+
+### What is left
+
+- 1.5: `vendor/bin/pest` was not run in the salvage. The gate runs it.
+- `workbench/app/Providers/WorkbenchServiceProvider.php` is modified in the worktree but is not in the group's file list, so it was left uncommitted. The change pins Scramble to reflection for Keystone's `JsonResource` and `ResourceCollection`, so that `openapi.json` comes out the same whether Keystone is symlinked from a sibling checkout or installed in `vendor/`. With the symlinked install, `OpenApiTest` may depend on it. It needs an owner: commit it with this job, or drop it.
+- The Boost skill still names `RefactorCircus\Keystone\Audit\Contracts\Auditable`, which `NoKeystoneV2ApisTest` flags. The skill belongs to group 2.

@@ -19,7 +19,6 @@ use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\SetFeatureValueTool;
 use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\ShowFeatureTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\ListScopeTypesTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\SearchScopeModelsTool;
-use RefactorCircus\PennantPlus\Mcp\Tools\ListPennantPlusHistoryTool;
 
 #[Name('PennantPlus')]
 #[Version('1.0.0')]
@@ -27,8 +26,8 @@ use RefactorCircus\PennantPlus\Mcp\Tools\ListPennantPlusHistoryTool;
 final class PennantPlusServer extends Server
 {
     /**
-     * Every tool the server offers, behind ToolSearch. Also registered with
-     * Cortex when it is installed.
+     * Every tool the server declares, behind ToolSearch, where Keen adds the
+     * history tool. Cortex, when installed, offers them to its agents.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -47,9 +46,6 @@ final class PennantPlusServer extends Server
         // Scopes
         ListScopeTypesTool::class,
         SearchScopeModelsTool::class,
-
-        // History
-        ListPennantPlusHistoryTool::class,
     ];
 
     /**
