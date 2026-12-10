@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v3.0.1...HEAD)
 
 To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
 
@@ -19,6 +19,16 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3
 - Cortex 3.0 offers the MCP server and its tools to agents on its own: PennantPlus no longer registers with Cortex, and `pennantplus.cortex.*` (`enabled`, `server`, `tools`, `tags`) still decides what Cortex takes. The history tool Keen adds is offered too while PennantPlus audits.
 - `openapi.json` and the client document `GET /history` from Keen's controller; its 404 reads "No audit log is available."
 - The README, the config banners for `audit` and `cortex`, and the Boost skill describe the v3 wiring.
+
+## [v3.0.1](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...v3.0.1) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
 
 ## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - 2026-12-09
 
@@ -61,7 +71,6 @@ PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared 
 - `openapi.json` (`info.version` `2.1.0`) documents the 401 answer on every route, and the client (`@refactor-circus/pennantplus-client` `2.1.0`, git tag `v2.1.0`) is regenerated from it.
 - The config banners for `routes` and `mcp` describe the Passport setup and how to swap the guard.
 - The workbench signs its demo user in to the `api` guard, so `composer serve` still opens the API without a token.
-
 
 ## [v2.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v0.1.0...v2.0.0) - 2026-11-28
 
@@ -107,13 +116,19 @@ PennantPlus now ships its JSON API, its MCP server and its Atrium front-end modu
 ### Breaking
 
 - Actions take their input as `final readonly` Data objects (on `RefactorCircus\Keystone\Data\Data`) instead of strings and arrays, and their validation `rules()` move onto those Data classes: `CheckFeatureData`, `DeleteFeatureValueData`, `ListFeatureValuesData`, `PurgeFeatureData`, `ShowFeatureData` and `UpdateFeatureValueData` in `Domains\Feature\Data`, `SearchScopeModelsData` in `Domains\Scope\Data`. Build one with `new` for values you vouch for, or with `XData::from($input)` to validate untrusted input. The scope is picked on the Data the same way as over the API: `scope`, or `scopeType` with `scopeId`. For example, `$action->execute($feature, $scope, $value)` becomes `$action->execute(new UpdateFeatureValueData($feature, $value, scope: $scope))`. `ListFeaturesAction` and `ListScopeTypesAction` take no input and no longer declare `rules()`.
+  
 - MCP tools answering with a resource wrap it under `data`: `show-feature-tool` and `set-feature-value-tool` answer `{"data": {...}}` (as the HTTP API does), and `list-feature-values-tool`'s `meta` also carries `per_page`.
+  
 - The starting events of the write Actions carry the input Data: `FeatureValueUpdatingActionEvent($data, $scope)` (was `($feature, $scope, $value)`), `FeatureValueDeletingActionEvent($data, $scope)` (was `($feature, $scope)`) and `FeaturePurgingActionEvent($data)` (was `($feature)`); read the feature as `$event->data->feature`.
+  
 - Guests are answered 401 instead of 403 when the `pennantplus.ability` check refuses them (Keystone's request base); signed-in users still get 403.
+  
 - With Atrium installed, PennantPlus needs Atrium 0.1.0 or later, the first release with the screen extensions registry: `composer.json` gains a `conflict` on `refactor-circus/atrium` below it. Atrium stays optional.
+  
 - The Feature flags page no longer renders its own history, and the package's navigation no longer links an audit log: history comes from refactor-circus/keen, which adds its History section to the page through the screen extensions registry. The `pennantplus/history` route and the `list-pennantplus-history-tool` MCP tool stay.
-
+  
 - Moved to the Refactor Circus organisation: the package is now `refactor-circus/pennantplus` with the PHP namespace `RefactorCircus\PennantPlus` (it was `jayi/pennantplus` and `JayI\PennantPlus`). Update `composer.json` requirements and `use` statements. Old class names are not kept as aliases, so stored values written under them - polymorphic `*_type` columns, audit subjects, Pennant feature names - need updating to the new names.
+  
 
 ### Added
 
@@ -132,15 +147,17 @@ PennantPlus now ships its JSON API, its MCP server and its Atrium front-end modu
 ### Breaking
 
 - PennantPlus now stands on `refactor-circus/keystone`, the suite's shared runtime, and requires it. The package's own copies of the shared pieces are gone in favour of Keystone's; update any imports:
+  
   - `RefactorCircus\PennantPlus\Contracts\ActionStartingEvent` → `RefactorCircus\Keystone\Contracts\ActionStartingEvent`
   - `RefactorCircus\PennantPlus\Contracts\ActionFinishedEvent` → `RefactorCircus\Keystone\Contracts\ActionFinishedEvent`
   - `RefactorCircus\PennantPlus\Mcp\Tool` → `RefactorCircus\Keystone\Mcp\Tool`
   - `RefactorCircus\PennantPlus\Support\ServiceProvider` → `RefactorCircus\Keystone\Support\ServiceProvider`
   - `RefactorCircus\PennantPlus\Cortex\CortexIntegration` → `RefactorCircus\Keystone\Cortex\CortexIntegration` (built with `CortexIntegration::for($package)` rather than resolved from the container)
-
+  
   `PennantPlusServiceProvider` extends Keystone's `PackageServiceProvider` and registers the package as `pennantplus`; `PennantPlusServer` extends `RefactorCircus\Keystone\Mcp\Server`; the base `Http\Request` and `Mcp\Request` extend Keystone's and keep the `pennantplus.ability` check. MCP calls now run inside Keystone's `mcp` surface, and changes a Cortex agent makes through a PennantPlus tool are marked with the `cortex` surface. Config keys, route names, tool names and behaviour are otherwise unchanged.
-
+  
 - The package is reorganised into domain modules (`src/Domains/Feature`, `src/Domains/Scope`), mirroring the mono application's layout. Classes move namespaces; there are no aliases for the old names, so update imports. Config keys, route names and paths, MCP tool names, publish tags, views, translations, the `pennantplus` driver name and the Atrium plugin are unchanged, and nothing PennantPlus stores is keyed by its own class names, so stored feature values are untouched. The management API routes now load from each domain (`routes/pennantplus.php` is gone). Old → new:
+  
   - `RefactorCircus\PennantPlus\Actions\CheckFeatureAction` → `RefactorCircus\PennantPlus\Domains\Feature\Actions\CheckFeatureAction`
   - `RefactorCircus\PennantPlus\Actions\DeleteFeatureValueAction` → `RefactorCircus\PennantPlus\Domains\Feature\Actions\DeleteFeatureValueAction`
   - `RefactorCircus\PennantPlus\Actions\ListFeatureValuesAction` → `RefactorCircus\PennantPlus\Domains\Feature\Actions\ListFeatureValuesAction`
@@ -200,7 +217,9 @@ PennantPlus now ships its JSON API, its MCP server and its Atrium front-end modu
   - `RefactorCircus\PennantPlus\ScopeModel` → `RefactorCircus\PennantPlus\Domains\Scope\Data\ScopeModel`
   - `RefactorCircus\PennantPlus\StoredFeatureValue` → `RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue`
   - `RefactorCircus\PennantPlus\Support\ScopeRules` → `RefactorCircus\PennantPlus\Domains\Scope\Support\ScopeRules`
+  
 - Requires the domain-module release of `refactor-circus/atrium` (`RefactorCircus\Atrium\Domains\...`).
+  
 
 ### Fixed
 
@@ -209,6 +228,7 @@ PennantPlus now ships its JSON API, its MCP server and its Atrium front-end modu
   - Before, each user check cost two or three queries. The global value was read again without going through Pennant's cache.
   - The driver implements `HasFlushableCache`. Pennant flushes it along with its own cache, at the start of each Octane request, task and tick and after each queued job.
   - Every write through the driver flushes it too. A value written straight to the table by another process shows up after the next flush, the same as with Pennant's own in-memory cache.
+  
 - The Feature flags page uses only Atrium's components and the utilities Atrium's stylesheet ships, so every class takes effect. PennantPlus no longer ships `resources/css/atrium.css` or adds styles through `Atrium::css()`.
 
 ### Added
