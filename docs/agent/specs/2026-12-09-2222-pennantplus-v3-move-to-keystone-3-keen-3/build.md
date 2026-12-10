@@ -26,3 +26,24 @@ The group's paths listed above.
 - 1.5: `vendor/bin/pest` was not run in the salvage. The gate runs it.
 - `workbench/app/Providers/WorkbenchServiceProvider.php` is modified in the worktree but is not in the group's file list, so it was left uncommitted. The change pins Scramble to reflection for Keystone's `JsonResource` and `ResourceCollection`, so that `openapi.json` comes out the same whether Keystone is symlinked from a sibling checkout or installed in `vendor/`. With the symlinked install, `OpenApiTest` may depend on it. It needs an owner: commit it with this job, or drop it.
 - The Boost skill still names `RefactorCircus\Keystone\Audit\Contracts\Auditable`, which `NoKeystoneV2ApisTest` flags. The skill belongs to group 2.
+
+## Group 1
+
+Task 1.5, after D-009 and D-010.
+
+### Files
+
+- `tests/Feature/Http/RouteListTest.php`: PennantPlus's routes are now picked by controller class (`RefactorCircus\PennantPlus\`), not by the `pennantplus.` name prefix (D-010). The list no longer includes the history route, because Keen's controller serves it. A second test checks that `pennantplus.history.index` is still listed as `GET|HEAD pennantplus/history` (criterion 11). Nothing excludes Keen's route by name.
+- `workbench/app/Providers/WorkbenchServiceProvider.php`: was already committed in bf90345 (D-009). No further change.
+
+No other test picks routes by the `pennantplus.` prefix. The remaining `'pennantplus.'` literals, in `WithoutAtriumTest` and the workbench provider, are `Gate::before` ability checks, not route selection. The Scramble export is scoped by `scramble.api_path`, so Keen's own routes stay out of it.
+
+### Tests
+
+- `vendor/bin/pest tests/Feature/Http/RouteListTest.php`: 2 passed.
+- `pint --test` on the file: passed. `composer analyse`: 0 errors.
+- The full suite was not run here; the gate runs it. The Boost skill finding from `NoKeystoneV2ApisTest` (above) belongs to group 2.
+
+### Deviations
+
+None.
