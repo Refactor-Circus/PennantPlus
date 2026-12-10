@@ -176,7 +176,7 @@ it('has a v2.1.0 changelog section for Atrium 2.1 and Passport', function (): vo
     $changelog = pennantPlusDocument('CHANGELOG.md');
     $release = pennantPlusSection($changelog, '## [v2.1.0]');
 
-    expect($changelog)->toContain('compare/v2.1.0...main')
+    expect($changelog)->toContain('compare/v2.1.0...v3.0.0')
         ->and(pennantPlusSection($release, '### Breaking'))
         ->toContain('Atrium 2.0 refuses it')
         ->toContain("['api', 'auth:api']")
