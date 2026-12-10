@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...main)
 
-Released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
+To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
 
 ### Breaking
 
