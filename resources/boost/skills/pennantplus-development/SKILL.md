@@ -139,7 +139,7 @@ const { data, error } = await pennant.GET('/values', { params: { query: { featur
 
 ### 8. Cortex
 
-With `refactor-circus/cortex` 3.x installed, Cortex picks up the PennantPlus MCP server on its own: it registers it as `pennantplus`, and every tool (Keen's history tool too, while auditing is on) joins its tool registry tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. PennantPlus calls nothing in Cortex and does not require it, and there is nothing to register in the app. Configure under `pennantplus.cortex`, which Cortex reads: `enabled` (false keeps PennantPlus out of Cortex), `server` (the name in Cortex), `tools` (null for all, or a list of tool names), `tags`. Names already registered in the app's `config/cortex.php` are left alone.
+With `refactor-circus/cortex` 3.x installed, Cortex picks up the PennantPlus MCP server on its own: it registers it as `pennantplus`, and every tool (Keen's history tool too, while auditing is on) joins its tool registry as `pennantplus__{tool}` (e.g. `pennantplus__check-feature-tool`; the MCP server itself keeps the bare names) tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. PennantPlus calls nothing in Cortex and does not require it, and there is nothing to register in the app. Configure under `pennantplus.cortex`, which Cortex reads: `enabled` (false keeps PennantPlus out of Cortex), `server` (the name in Cortex), `tools` (null for all, or a list of bare tool names), `tags`. Names already registered in the app's `config/cortex.php` are left alone.
 
 ### 9. React to changes
 

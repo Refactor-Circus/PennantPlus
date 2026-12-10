@@ -23,3 +23,9 @@
 - Rationale: user asked for the root fix across the suite: Keen (and any later hook) registers routes in a package's group, so name prefixes no longer mean ownership.
 - Date: 2026-12-09
 - Raised by: build (Atrium group 1, applied suite-wide)
+
+## D-011: Cortex 3 now namespaces pulled package tools as `{key}__{tool}` (Cortex D-014); what changes here?
+- Choice: Cortex tests and docs use the namespaced names; the package's own tool names are unchanged.
+- Rationale: user chose namespacing in Cortex to end 8 cross-package name collisions
+- Date: 2026-12-09
+- Raised by: Cortex rework (D-014)

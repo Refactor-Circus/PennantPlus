@@ -228,7 +228,7 @@ Keen records the write events while `pennantplus.audit.enabled` is on. `FeatureV
 
 When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) 3.0 is installed, Cortex picks up PennantPlus's MCP server on its own, as it does for every package of the suite. PennantPlus calls nothing in Cortex, and nothing needs registering in your app.
 
-- **Agents can manage flags.** Every PennantPlus MCP tool joins Cortex's tool registry under its own name (`list-features-tool`, `check-feature-tool`, `set-feature-value-tool`, ...), so an agent can inspect and change feature flags. So does the history tool Keen adds while `pennantplus.audit.enabled` is on. They are tagged with the server name (`pennantplus`), so they filter together in the Cortex dashboard.
+- **Agents can manage flags.** Every PennantPlus MCP tool joins Cortex's tool registry under the package key and its own name (`pennantplus__list-features-tool`, `pennantplus__check-feature-tool`, `pennantplus__set-feature-value-tool`, ...), so an agent can inspect and change feature flags. PennantPlus's own MCP server keeps the bare names, and `tools` and published description overrides take them too. So does the history tool Keen adds while `pennantplus.audit.enabled` is on. They are tagged with the server name (`pennantplus`), so they filter together in the Cortex dashboard.
 - **Agent changes are marked.** Changes an agent makes through one of the tools record `cortex` as their surface, so an audit log tells agents and people apart. A tool still asks its PennantPlus ability when an agent calls it.
 - **Instructions and descriptions can change without a deploy.** The server is registered with Cortex as `pennantplus`, so its instructions get Cortex's versioned, publishable overrides, and so does each tool's description. Published overrides are served both to MCP clients and to agents.
 
@@ -239,7 +239,7 @@ Cortex reads PennantPlus's `cortex` section to decide what it takes:
 'cortex' => [
     'enabled' => true,          // false keeps PennantPlus out of Cortex (PENNANTPLUS_CORTEX_ENABLED)
     'server' => 'pennantplus',  // the server's name in Cortex
-    'tools' => null,            // null for every tool, or a list of names
+    'tools' => null,            // null for every tool, or a list of bare names ('list-features-tool')
     // 'tags' => ['pennantplus'], // the Cortex tags, default the server name
 ],
 ```

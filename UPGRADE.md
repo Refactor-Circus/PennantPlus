@@ -43,7 +43,7 @@ The event's audit entry is unchanged: no subject, and `feature`, `scope` and `va
 
 ### 5. Cortex picks the server up on its own
 
-With Cortex 3.0 installed, Cortex offers the PennantPlus MCP server and its tools to its agents by itself. PennantPlus no longer calls Cortex, and `composer.json` no longer suggests it. The `pennantplus.cortex` section still decides what Cortex takes, with the same keys and defaults: `enabled` (`PENNANTPLUS_CORTEX_ENABLED`), `server`, `tools` and `tags`. Keep the section in a published `config/pennantplus.php`; without it, Cortex offers everything under the default names. A server or tool name you registered with Cortex yourself still wins.
+With Cortex 3.0 installed, Cortex offers the PennantPlus MCP server and its tools to its agents by itself. PennantPlus no longer calls Cortex, and `composer.json` no longer suggests it. The `pennantplus.cortex` section still decides what Cortex takes, with the same keys and defaults: `enabled` (`PENNANTPLUS_CORTEX_ENABLED`), `server`, `tools` and `tags`. Keep the section in a published `config/pennantplus.php`; without it, Cortex offers everything under the default names. A server or tool name you registered with Cortex yourself still wins. Cortex 3.0 offers the tools to its agents as `pennantplus__{tool}` (`pennantplus__check-feature-tool`), so use those names wherever Cortex asks for a registered tool (an agent's tool list, `GET /cortex/tools`); `pennantplus.cortex.tools` and published description overrides keep the bare names, and the PennantPlus MCP server's own tool names are unchanged.
 
 ### 6. `routes.middleware` must be a list of strings
 

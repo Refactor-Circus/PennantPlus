@@ -25,15 +25,15 @@ it('registers the MCP server with Cortex', function (): void {
         ->and($servers->defaultInstructions('pennantplus'))->toStartWith('Manage Laravel Pennant feature flags');
 });
 
-it('offers every PennantPlus tool to Cortex agents under its own name', function (): void {
+it('offers every PennantPlus tool to Cortex agents under its namespaced name', function (): void {
     $tools = app(ToolRegistry::class);
 
-    $names = array_map(fn (string $class): string => app($class)->name(), PennantPlusServer::TOOLS);
+    $names = array_map(fn (string $class): string => 'pennantplus__'.app($class)->name(), PennantPlusServer::TOOLS);
 
     expect(PennantPlusServer::TOOLS)->toHaveCount(9)
         ->and(array_diff($names, $tools->names()))->toBe([])
-        ->and($tools->get('list-features-tool'))->toBeInstanceOf(AgentTool::class)
-        ->and($tools->tagsFor('list-features-tool'))->toContain('pennantplus');
+        ->and($tools->get('pennantplus__list-features-tool'))->toBeInstanceOf(AgentTool::class)
+        ->and($tools->tagsFor('pennantplus__list-features-tool'))->toContain('pennantplus');
 
     foreach ($names as $name) {
         expect($tools->tagsFor($name))->toContain('pennantplus');
@@ -46,9 +46,9 @@ it('offers only the tools listed in config', function (): void {
 
     $tools = app(ToolRegistry::class);
 
-    expect($tools->has('list-features-tool'))->toBeTrue()
-        ->and($tools->has('check-feature-tool'))->toBeTrue()
-        ->and($tools->has('set-feature-value-tool'))->toBeFalse();
+    expect($tools->has('pennantplus__list-features-tool'))->toBeTrue()
+        ->and($tools->has('pennantplus__check-feature-tool'))->toBeTrue()
+        ->and($tools->has('pennantplus__set-feature-value-tool'))->toBeFalse();
 });
 
 it('registers the server under the configured name', function (): void {
@@ -71,15 +71,18 @@ it('serves tool descriptions published in Cortex, to MCP clients and agents alik
     app(CreateToolDescriptionVersionAction::class)->execute('list-features-tool', new CreateToolDescriptionVersionData(content: 'List our rollout flags.', publish: true));
 
     expect(app(ListFeaturesTool::class)->description())->toBe('List our rollout flags.')
-        ->and(app(ToolRegistry::class)->get('list-features-tool')->description())->toBe('List our rollout flags.');
+        ->and(app(ToolRegistry::class)->get('pennantplus__list-features-tool')->description())->toBe('List our rollout flags.');
 });
 
 it('lets an agent call a PennantPlus tool with its arguments', function (): void {
     Feature::activate('beta');
 
+    // The tool acts as the authenticated user and asks for the `view` ability.
+    signInToApi(['pennantplus.features.view']);
+
     // The tool takes its own request class; without the arguments it would
     // fail validation on `feature` rather than resolve the feature.
-    $result = (string) app(ToolRegistry::class)->get('check-feature-tool')->handle(new Request(['feature' => 'beta']));
+    $result = (string) app(ToolRegistry::class)->get('pennantplus__check-feature-tool')->handle(new Request(['feature' => 'beta']));
 
     expect($result)->toContain('"value":true');
 });
