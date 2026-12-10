@@ -11,3 +11,15 @@
 - Rationale: the user's suite-wide decision that every package has its own history permission. PennantPlus already complies; criteria 4 and 9 stand.
 - Date: 2026-12-09
 - Raised by: spec review (cross-package consistency)
+
+## D-009: Commit the WorkbenchServiceProvider change (Scramble reads Keystone's resources by reflection) with this job?
+- Choice: Commit it with group 1; the file joins group 1's file list.
+- Rationale: user chose the recommendation: workbench-only, keeps openapi.json the same whether Keystone is symlinked or installed in vendor/.
+- Date: 2026-12-09
+- Raised by: build (group 1)
+
+## D-010: Route tests that pick a package's routes by name prefix count Keen's `{key}.history.index`; how should they tell them apart?
+- Choice: A route is PennantPlus's when its controller class is under `RefactorCircus\PennantPlus\`, not when its name starts with `pennantplus.`. No hard-coded exclusion of Keen's route.
+- Rationale: user asked for the root fix across the suite: Keen (and any later hook) registers routes in a package's group, so name prefixes no longer mean ownership.
+- Date: 2026-12-09
+- Raised by: build (Atrium group 1, applied suite-wide)
