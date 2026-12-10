@@ -13,7 +13,7 @@ criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 - [x] 1.2 Update `composer.json` for criteria 1–3. Copy the change into `composer.local.json`, keeping its `path` repositories (Keystone, Keen and Cortex worktrees, `3.0.x-dev`, symlinked) first, then run `COMPOSER=composer.local.json composer update --no-interaction`.
 - [x] 1.3 `PennantPlusServiceProvider` (criterion 4): drop `->authorizeHistory()`, `loadHistoryRoutes()` and `registerCortex()`, and add `Keen::authorizeHistory('pennantplus', ...)` in `boot()`. The rule keeps asking PennantPlus's own `history` ability (`pennantplus.audit.view`), never `keen.entries.view` (D-008). Delete `ListPennantPlusHistoryTool` and its `TOOLS` entry (criterion 5). Switch `FeatureValueUpdatedActionEvent` to Keen's `Auditable` (criterion 6). Then run `COMPOSER=composer.local.json composer update --no-interaction` again. While the provider was broken, the `post-autoload-dump` script failed, so `phpstan/extension-installer` never wrote Larastan into its generated config, and PHPStan rejects `configDirectories` until it does.
 - [x] 1.4 Run `composer client:generate` (run `npm --prefix client ci` first), and keep `OpenApiTest`'s operation list unchanged (criterion 14). If `client/src` changed, run `cd atrium && pnpm install && pnpm build` and keep `dist/atrium/`.
-- [ ] 1.5 Run `vendor/bin/pest` and fix any failures until it passes.
+- [ ] 1.5 Run `vendor/bin/pest` and fix any failures until it passes. Route tests that pick PennantPlus routes by the `pennantplus.` name prefix must select by controller namespace (`RefactorCircus\PennantPlus\`) instead (D-010); no hard-coded exclusion of Keen's `pennantplus.history.index`.
 
 ## Group 2: Docs and release notes
 depends on: 1
