@@ -25,6 +25,9 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Cortex">
+            <directory>tests/Cortex</directory>
+        </testsuite>
         <testsuite name="OpenApi">
             <directory>tests/OpenApi</directory>
         </testsuite>

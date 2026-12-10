@@ -29,3 +29,9 @@
 - Rationale: user chose namespacing in Cortex to end 8 cross-package name collisions
 - Date: 2026-12-09
 - Raised by: Cortex rework (D-014)
+
+## D-012: tests/Cortex was not in any phpunit test suite, so `composer test` and CI never ran it; fix it here?
+- Choice: Add a `Cortex` test suite (tests/Cortex) to phpunit.xml.dist, as Impex, Roster, Polycart and Showroom have. `composer test` now runs 211 tests (8 Cortex).
+- Rationale: a Cortex test was already broken unnoticed; the assistant fixed it as a root fix while applying Cortex D-014.
+- Date: 2026-12-09
+- Raised by: Cortex rework follow-up
