@@ -47,3 +47,22 @@ No other test picks routes by the `pennantplus.` prefix. The remaining `'pennant
 ### Deviations
 
 None.
+
+## Group 1
+
+Task 1.5, retry.
+
+### Files
+
+- `tests/Feature/Http/RouteListTest.php`: no change. It already picks routes by controller namespace (`RefactorCircus\PennantPlus\`, D-010) and excludes no Keen route by name. No other test selects routes by the `pennantplus.` prefix (checked every `getRoutes()` and `getByName()` use).
+- `resources/boost/skills/pennantplus-development/SKILL.md` (group 2's file, outside this group's list): a one-line fix. The Events paragraph now names Keen's `RefactorCircus\Keen\Audit\Contracts\Auditable` instead of `RefactorCircus\Keystone\Audit\Contracts\Auditable`. Without it, `NoKeystoneV2ApisTest` (criterion 7) fails, so `vendor/bin/pest` cannot pass after group 1. Group 2 still owns the full v3 rewrite of the skill (task 2.3).
+
+### Tests
+
+- `RouteListTest`, `NoKeystoneV2ApisTest`, `AuthorizationTest`, `HistoryTest`: 56 of 57 passed before the fix. The one failure was `NoKeystoneV2ApisTest` flagging `SKILL.md: Keystone\Audit\`.
+- After the fix, `NoKeystoneV2ApisTest` and `tests/Unit/DocumentationTest.php` pass (19 tests).
+- The full suite was not run here; the gate runs it.
+
+### Deviations
+
+- Touched `resources/boost/skills/pennantplus-development/SKILL.md`, which is outside group 1's file list. It is a one-line fix so the gate's `vendor/bin/pest` can pass.
