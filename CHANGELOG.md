@@ -2,6 +2,23 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v2.1.0...main)
 
+To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams and the history PennantPlus used to serve through it moved to Keen, and the Cortex wiring moved to Cortex. Keen now serves PennantPlus's history route and MCP tool under PennantPlus's own history rule, and Cortex 3.0 offers the MCP server to its agents without PennantPlus calling it. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the driver and the gate are unchanged. Follow [UPGRADE.md](UPGRADE.md), "Upgrading to 3.0 from 2.x".
+
+### Breaking
+
+- Requires `refactor-circus/keystone` `^3.0` and `refactor-circus/keen` `^3.0`; `refactor-circus/cortex` `^3.0` in `require-dev`. `dev-main` aliases `3.0.x-dev`. Upgrade the suite together: every Refactor Circus package you use needs its release on Keystone 3.0.
+- `refactor-circus/keen` is now required (it was optional). Run its migrations (`php artisan migrate`) after upgrading.
+- `RefactorCircus\PennantPlus\Mcp\Tools\ListPennantPlusHistoryTool` is removed, and `PennantPlusServer::TOOLS` lists 9 tools. Keen adds its own `list-pennantplus-history-tool`, with the same name, to the PennantPlus server.
+- `FeatureValueUpdatedActionEvent` implements `RefactorCircus\Keen\Audit\Contracts\Auditable` (was `RefactorCircus\Keystone\Audit\Contracts\Auditable`, gone in Keystone 3.0). Its subject (`null`) and context (`feature`, `scope`, `value`) are unchanged.
+- `composer.json` no longer suggests `refactor-circus/cortex`.
+- `pennantplus.routes.middleware` must be a list of strings (Keystone 3.0). Any other value, such as a single string, is ignored in favour of `['api', 'auth:api']`.
+
+### Changed
+
+- Keen serves the history: `GET pennantplus/history` keeps its path, its route name `pennantplus.history.index` and PennantPlus's route middleware, and the MCP tool keeps its name, `list-pennantplus-history-tool`. Both ask the same rule as before: `pennantplus.abilities.history` (`pennantplus.audit.view`), registered with `Keen::authorizeHistory('pennantplus', ...)`. A user holding it now gets 200 where 2.x answered 404 without Keen. While `pennantplus.audit.enabled` is off, the tool is not offered and the route answers 404 (Keen's message).
+- Cortex 3.0 offers the MCP server and its tools to agents on its own: PennantPlus no longer registers with Cortex, and `pennantplus.cortex.*` (`enabled`, `server`, `tools`, `tags`) still decides what Cortex takes. The history tool Keen adds is offered too while PennantPlus audits.
+- `openapi.json` and the client document `GET /history` from Keen's controller; its 404 reads "No audit log is available."
+- The README, the config banners for `audit` and `cortex`, and the Boost skill describe the v3 wiring.
 ## [v2.1.0](https://github.com/Refactor-Circus/PennantPlus/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 PennantPlus follows Atrium 2.1. Atrium's front end is now Nuxt 4 and its shared module API is 2.0, so PennantPlus's Atrium module is rebuilt against the 2.1 SDK. Atrium 2.1 also moved its API to Laravel Passport, and its page sets Passport's `laravel_token` cookie, so PennantPlus's API now ships behind Passport's `auth:api` guard too: the module reaches it with that cookie and no setup of its own. The JSON API's paths and payloads, the MCP tools, the Actions, the events, the driver and the gate are unchanged, but every route and tool now asks for a named PennantPlus ability, which a role store (or your Gate) grants.

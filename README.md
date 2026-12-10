@@ -14,7 +14,10 @@ PennantPlus also ships its [Atrium 2.1](https://github.com/Refactor-Circus/Atriu
 composer require refactor-circus/pennantplus
 php artisan vendor:publish --tag="pennantplus-config"
 php artisan passport:install
+php artisan migrate
 ```
+
+Composer installs [`refactor-circus/keen`](https://github.com/Refactor-Circus/Keen), the suite's audit log, with PennantPlus; `php artisan migrate` creates its tables. Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md).
 
 ### Authentication
 
@@ -47,10 +50,10 @@ To keep another guard, override the middleware in the published `config/pennantp
 | `authorization.enabled` | `true` | `PENNANTPLUS_AUTHORIZATION_ENABLED` | The ability checks below. Off, every signed-in caller may take every action |
 | `abilities` | see Permissions | | The ability each action asks for |
 | `policies` | `[]` | | None: feature flags have no models |
-| `audit.enabled` | `true` | `PENNANTPLUS_AUDIT_ENABLED` | Keen recording PennantPlus's changes, and the history route and tool |
-| `cortex.enabled` | `true` | `PENNANTPLUS_CORTEX_ENABLED` | Offering the MCP tools to Cortex |
+| `audit.enabled` | `true` | `PENNANTPLUS_AUDIT_ENABLED` | Keen recording PennantPlus's changes, and Keen serving their history route and tool |
+| `cortex.enabled` | `true` | `PENNANTPLUS_CORTEX_ENABLED` | Cortex offering the MCP server and its tools to its agents, when Cortex is installed |
 
-Keep an authentication middleware on `routes.middleware` and `mcp.web.middleware` whatever guard you use.
+Keep an authentication middleware on `routes.middleware` and `mcp.web.middleware` whatever guard you use. `routes.middleware` must be a list of strings, such as `['api', 'auth:sanctum']`: any other value is ignored in favour of the default `['api', 'auth:api']`.
 
 ## The `pennantplus` driver
 
@@ -146,7 +149,9 @@ Setting a **global** value forgets every other scope's value of that feature (`p
 
 Guests are answered 401 and signed-in users without the route's ability 403.
 
-`GET history` serves PennantPlus's audit entries, newest first, through refactor-circus/keystone (route name `pennantplus.history.index`). It answers 404 until `refactor-circus/keen` is installed, or while `pennantplus.audit.enabled` is false.
+### History
+
+`GET history` (route name `pennantplus.history.index`) lists PennantPlus's audit entries, newest first. It filters by `action`, or by `subject_type` with `subject_id`, and pages with `per_page` and the previous page's `next_cursor` as `cursor`. Keen serves it in PennantPlus's route group, behind the same middleware, and adds the matching `list-pennantplus-history-tool` to the MCP server; PennantPlus declares neither. Both ask PennantPlus's own history ability, `pennantplus.abilities.history` (`pennantplus.audit.view`), which `PennantPlusServiceProvider::boot()` registers with `Keen::authorizeHistory('pennantplus', ...)`: guests get 401 and users without the ability 403. While `pennantplus.audit.enabled` is false the route answers 404 and the tool is not offered. Keen's own `keen.history.*` keys can turn package history off too (see Keen's README).
 
 ## Permissions
 
@@ -211,26 +216,28 @@ The test suite fails while the committed document differs from a fresh export, o
 
 ## MCP server
 
-`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as ten tools behind ToolSearch: `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool`, `search-scope-models-tool`, and `list-pennantplus-history-tool` (the audit history, offered only while refactor-circus/keen is installed and `pennantplus.audit.enabled` is on). Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Its transports are configured under `pennantplus.mcp`: the web transport is on by default at `mcp/pennantplus`, and the local one (`php artisan mcp:start pennantplus`) only while `APP_ENV=local`. Turn either off there to register the server yourself behind your own auth. The web transport runs `['api', 'auth:api']` by default: an MCP client sends a Passport access token, and for the OAuth sign-in flow register laravel/mcp's `Mcp::oauthRoutes()` in your routes.
+`RefactorCircus\PennantPlus\Mcp\PennantPlusServer` exposes the same operations as nine tools behind ToolSearch (`PennantPlusServer::TOOLS`): `list-features-tool`, `show-feature-tool`, `check-feature-tool`, `purge-feature-tool`, `list-feature-values-tool`, `set-feature-value-tool` (value JSON-encoded), `forget-feature-value-tool`, `list-scope-types-tool` and `search-scope-models-tool`. Keen adds a tenth, `list-pennantplus-history-tool` (see [History](#history)), while `pennantplus.audit.enabled` is on. Every tool that answers with structured content declares its output schema; tools answering with one record or a list put it under `data`, as the HTTP API does. Its transports are configured under `pennantplus.mcp`: the web transport is on by default at `mcp/pennantplus`, and the local one (`php artisan mcp:start pennantplus`) only while `APP_ENV=local`. Turn either off there to register the server yourself behind your own auth. The web transport runs `['api', 'auth:api']` by default: an MCP client sends a Passport access token, and for the OAuth sign-in flow register laravel/mcp's `Mcp::oauthRoutes()` in your routes.
 
 ## Events
 
 Every write fires an action event pair from `RefactorCircus\PennantPlus\Domains\Feature\Events`: `FeatureValueUpdating`/`FeatureValueUpdated`, `FeatureValueDeleting`/`FeatureValueDeleted`, and `FeaturePurging`/`FeaturePurged` (each suffixed `ActionEvent`). Reads fire a pair too - `FeaturesListing`/`FeaturesListed`, `FeatureShowing`/`FeatureShown`, `FeatureChecking`/`FeatureChecked`, `FeatureValuesListing`/`FeatureValuesListed`, and in `Domains\Scope\Events` `ScopeTypesListing`/`ScopeTypesListed` and `ScopeModelsSearching`/`ScopeModelsSearched` - which the audit log does not record. Every read pair implements Keystone's `ReadActionEvent` marker, which is how the audit log knows they only read. Starting events carry the action's input Data (`FeatureValueUpdating` and `FeatureValueDeleting` also the scope as Pennant serializes it). Each write runs in one database transaction on the Pennant store's connection; finished events fire only once it commits, and a failed write fires none.
 
-With refactor-circus/keen installed, Keen records the write events. `FeatureValueUpdatedActionEvent` implements refactor-circus/keystone's `Auditable`: its entry has no subject and records `feature`, `scope` and `value` as context, while the forget and purge events' `feature` and `scope` properties are recorded as they are.
+Keen records the write events while `pennantplus.audit.enabled` is on. `FeatureValueUpdatedActionEvent` implements Keen's `RefactorCircus\Keen\Audit\Contracts\Auditable`: its entry has no subject and records `feature`, `scope` and `value` as context, while the forget and purge events' `feature` and `scope` properties are recorded as they are.
 
 ## Cortex
 
-When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, PennantPlus connects its MCP server to it. Nothing needs registering in your app.
+When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) 3.0 is installed, Cortex picks up PennantPlus's MCP server on its own, as it does for every package of the suite. PennantPlus calls nothing in Cortex, and nothing needs registering in your app.
 
-- **Agents can manage flags.** Every PennantPlus MCP tool joins Cortex's tool registry under its own name (`list-features-tool`, `check-feature-tool`, `set-feature-value-tool`, ...), so an agent can inspect and change feature flags. They are tagged with the server name (`pennantplus`), so they filter together in the Cortex dashboard.
-- **Agent changes are marked.** Changes an agent makes through one of the tools record `cortex` as their surface, so an audit log tells agents and people apart.
+- **Agents can manage flags.** Every PennantPlus MCP tool joins Cortex's tool registry under its own name (`list-features-tool`, `check-feature-tool`, `set-feature-value-tool`, ...), so an agent can inspect and change feature flags. So does the history tool Keen adds while `pennantplus.audit.enabled` is on. They are tagged with the server name (`pennantplus`), so they filter together in the Cortex dashboard.
+- **Agent changes are marked.** Changes an agent makes through one of the tools record `cortex` as their surface, so an audit log tells agents and people apart. A tool still asks its PennantPlus ability when an agent calls it.
 - **Instructions and descriptions can change without a deploy.** The server is registered with Cortex as `pennantplus`, so its instructions get Cortex's versioned, publishable overrides, and so does each tool's description. Published overrides are served both to MCP clients and to agents.
+
+Cortex reads PennantPlus's `cortex` section to decide what it takes:
 
 ```php
 // config/pennantplus.php
 'cortex' => [
-    'enabled' => true,          // false leaves Cortex alone (PENNANTPLUS_CORTEX_ENABLED)
+    'enabled' => true,          // false keeps PennantPlus out of Cortex (PENNANTPLUS_CORTEX_ENABLED)
     'server' => 'pennantplus',  // the server's name in Cortex
     'tools' => null,            // null for every tool, or a list of names
     // 'tags' => ['pennantplus'], // the Cortex tags, default the server name
@@ -239,14 +246,14 @@ When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is in
 
 About how it works:
 
-- **Optional:** Cortex is not a dependency. Without it nothing Cortex-related loads.
-- **Lazy:** registration happens the first time Cortex's registries are used.
-- **Your config wins:** a name already registered with Cortex, for example in your own `config/cortex.php`, is left alone.
+- **Optional:** Cortex is not a dependency. PennantPlus has no code that names it (it is a development dependency for the package's own tests), and without it nothing Cortex-related loads.
+- **Pulled, not pushed:** Cortex walks the suite's registered packages when its registries are first used, so it finds PennantPlus whatever order the providers boot in.
+- **Your config wins:** a name already registered with Cortex, for example in your own `config/cortex.php`, is left alone; Cortex skips PennantPlus's and logs it.
 - **Tool list from the server:** the tools come from `PennantPlusServer::TOOLS`, which is also the catalog the server serves, so a tool added to PennantPlus reaches Cortex without any change in your app.
 
 ## Shared runtime
 
-PennantPlus stands on [`refactor-circus/keystone`](https://github.com/Refactor-Circus/Keystone), the shared runtime of the Refactor Circus package suite, which Composer installs with it. Its action events implement `RefactorCircus\Keystone\Contracts\ActionStartingEvent` and `ActionFinishedEvent`, so one listener can follow every package in the suite.
+PennantPlus stands on [`refactor-circus/keystone`](https://github.com/Refactor-Circus/Keystone) 3.0, the shared runtime of the Refactor Circus package suite, and on [`refactor-circus/keen`](https://github.com/Refactor-Circus/Keen) 3.0, its audit log; Composer installs both with it. Its action events implement `RefactorCircus\Keystone\Contracts\ActionStartingEvent` and `ActionFinishedEvent`, so one listener can follow every package in the suite.
 
 The Actions take their input as Data objects (`RefactorCircus\Keystone\Data\Data`) that carry their own validation rules. Build one with `new` for values your code vouches for, or with `from()` to validate untrusted input:
 

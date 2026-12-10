@@ -20,7 +20,7 @@ depends on: 1
 files: CHANGELOG.md, UPGRADE.md, README.md, config/pennantplus.php, resources/boost/skills/pennantplus-development/SKILL.md, CLAUDE.md
 criteria: 15, 16, 17, 18
 
-- [ ] 2.1 Write the checks first. `tests/Unit/DocumentationTest.php` and `NoKeystoneV2ApisTest` already guard the docs. Run them before the edits to see which docs they flag.
-- [ ] 2.2 In `CHANGELOG.md`, add the "Unreleased" section: "To be released as v3.0.0", then Breaking and Changed (criterion 15). Write a new `UPGRADE.md` "Upgrading to 3.0 from 2.x" (criterion 16).
-- [ ] 2.3 Update for v3 (criterion 17): the README Configuration, History, MCP, Events and Cortex sections; the `audit` and `cortex` banners in `config/pennantplus.php` (keys and defaults unchanged); the Boost skill; and `CLAUDE.md` (Keystone section, layout list, the Cortex sentence).
-- [ ] 2.4 Run `composer test` (Pint, PHPStan, type coverage, Pest, the without-atrium suite) and `vendor/bin/pest`; both must pass (criterion 18).
+- [x] 2.1 Write the checks first. `tests/Unit/DocumentationTest.php` and `NoKeystoneV2ApisTest` already guard the docs. Run them before the edits to see which docs they flag.
+- [x] 2.2 In `CHANGELOG.md`, add the "Unreleased" section: "To be released as v3.0.0", then Breaking and Changed (criterion 15). Write a new `UPGRADE.md` "Upgrading to 3.0 from 2.x" (criterion 16).
+- [x] 2.3 Update for v3 (criterion 17): the README Configuration, History, MCP, Events and Cortex sections; the `audit` and `cortex` banners in `config/pennantplus.php` (keys and defaults unchanged); the Boost skill; and `CLAUDE.md` (Keystone section, layout list, the Cortex sentence).
+- [x] 2.4 Run `composer test` (Pint, PHPStan, type coverage, Pest, the without-atrium suite) and `vendor/bin/pest`; both must pass (criterion 18).
