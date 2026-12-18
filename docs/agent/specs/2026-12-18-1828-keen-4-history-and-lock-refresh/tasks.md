@@ -14,6 +14,6 @@ depends on: 1
 files: README.md, AGENTS.md, UPGRADE.md, CHANGELOG.md, resources/boost/skills/pennantplus-development/SKILL.md
 criteria: 2, 10
 
-- [ ] 2.1 Check DocumentationTest's assertions
-- [ ] 2.2 Update README, AGENTS.md, UPGRADE.md, CHANGELOG.md and the boost skill
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Check DocumentationTest's assertions
+- [x] 2.2 Update README, AGENTS.md, UPGRADE.md, CHANGELOG.md and the boost skill
+- [x] 2.3 Run composer test:unit; all green
