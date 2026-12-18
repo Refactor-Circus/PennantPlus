@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## Upgrading to 4.0 from 3.x
+
+PennantPlus 4.0 builds on Keen 4.0, which no longer adds a history route or tool to other packages: PennantPlus serves its own.
+
+1. **Require Keen 4.** `composer require refactor-circus/pennantplus:^4.0` brings `refactor-circus/keen` `^4.0`; follow Keen's upgrade guide for the host (drop `routes`, `mcp` and `except` from a published `config/keen.php`).
+2. **History flags.** `GET /pennantplus/history` (`pennantplus.history.index`) and `list-pennantplus-history-tool` keep their path, names and ability and are on by default. Turn either off with `pennantplus.keen.history.routes` / `pennantplus.keen.history.mcp` (`PENNANTPLUS_KEEN_HISTORY_ROUTES`, `PENNANTPLUS_KEEN_HISTORY_MCP`); only the boolean `true` serves. Add the `keen` section to a published `config/pennantplus.php`, and re-run `php artisan route:cache`.
+3. **Cortex agents no longer get the history tool.** Cortex pulls `PennantPlusServer::TOOLS`; drop `pennantplus__list-pennantplus-history-tool` from agents.
+
 ## Upgrading to 3.0 from 2.x
 
 PennantPlus 3.0 builds on Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone 3.0 keeps only generic helpers: the audit seams moved to Keen, which now serves every package's history, and the Cortex wiring moved to Cortex, which now offers every package's MCP server on its own. Flag behaviour, the JSON API's own routes, the other MCP tools, the Actions, the events, the `pennantplus` driver and the `FeatureGate` are unchanged, and so are stored feature values.
