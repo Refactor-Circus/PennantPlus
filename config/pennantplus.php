@@ -209,20 +209,36 @@ return [
     |--------------------------------------------------------------------------
     |
     | PennantPlus keeps no audit log of its own: refactor-circus/keen, which
-    | it requires, records every flag change PennantPlus makes. Keen also
-    | serves their history, on the `GET /pennantplus/history` route
-    | (`pennantplus.history.index`) and the `list-pennantplus-history-tool`
-    | MCP tool, both asking the `history` ability below.
+    | it requires, records every flag change PennantPlus makes. PennantPlus
+    | serves their history through Keen, on the `GET /pennantplus/history`
+    | route (`pennantplus.history.index`) and the
+    | `list-pennantplus-history-tool` MCP tool, both asking the `history`
+    | ability below.
     |
-    | enabled: On by default (PENNANTPLUS_AUDIT_ENABLED). Set to false to keep
-    |          PennantPlus out of the audit log: Keen records nothing of
-    |          PennantPlus's, the history route answers 404 and the history
-    |          tool is not offered.
+    | enabled:             On by default (PENNANTPLUS_AUDIT_ENABLED). Set to
+    |                      false to keep PennantPlus out of the audit log:
+    |                      Keen records nothing of PennantPlus's, the history
+    |                      route answers 404 and the history tool is not
+    |                      offered.
+    | keen.history.routes: Whether PennantPlus registers its history route.
+    |                      On by default (PENNANTPLUS_KEEN_HISTORY_ROUTES);
+    |                      only the boolean true serves it. Re-run
+    |                      `route:cache` after changing it.
+    | keen.history.mcp:    Whether the MCP server offers the history tool. On
+    |                      by default (PENNANTPLUS_KEEN_HISTORY_MCP); only the
+    |                      boolean true offers it.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('PENNANTPLUS_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('PENNANTPLUS_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('PENNANTPLUS_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

@@ -41,9 +41,12 @@ class PennantPlusServiceProvider extends PackageServiceProvider
     {
         PennantPlusAbilities::define($this->app->make(Abilities::class));
 
-        // Keen serves the history route and tool; reading the history of flag
-        // changes needs PennantPlus's own ability.
+        // PennantPlus serves its history route and tool through Keen; reading
+        // the history of flag changes needs PennantPlus's own ability.
         Keen::authorizeHistory('pennantplus', fn (?Authenticatable $user): bool => $this->app->make(FeatureFlagManager::class)->allows($user, 'history'));
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('pennantplus');
+        });
 
         $this->registerMcpServer();
 

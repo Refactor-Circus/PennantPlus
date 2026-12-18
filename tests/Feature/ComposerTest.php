@@ -38,7 +38,7 @@ it('requires no suite package but keystone and keen', function (): void {
 
     expect(array_keys($require))->not->toContain('refactor-circus/atrium')
         ->and($suite)->toBe([
-            'refactor-circus/keen' => '^3.0',
+            'refactor-circus/keen' => '^4.0',
             'refactor-circus/keystone' => '^3.0',
         ]);
 });

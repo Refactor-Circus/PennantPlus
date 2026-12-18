@@ -10,6 +10,7 @@ use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\PennantPlus\PennantPlusServiceProvider;
 use RefactorCircus\PennantPlus\Tests\Concerns\ConfiguresPassport;
 
@@ -33,6 +34,8 @@ abstract class WithoutAtriumTestCase extends Orchestra
             PennantServiceProvider::class,
             PassportServiceProvider::class,
             McpServiceProvider::class,
+            // Keen is required by PennantPlus, so a host discovers it too.
+            KeenServiceProvider::class,
             PennantPlusServiceProvider::class,
         ];
     }
