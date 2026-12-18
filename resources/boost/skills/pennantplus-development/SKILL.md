@@ -31,7 +31,7 @@ php artisan vendor:publish --tag="pennantplus-config"
 php artisan migrate # refactor-circus/keen's audit tables; Keen is required
 ```
 
-PennantPlus 3.x requires `refactor-circus/keystone` `^3.0` and `refactor-circus/keen` `^3.0`; upgrade every suite package together (see `UPGRADE.md`, "Upgrading to 3.0 from 2.x").
+PennantPlus 4.x requires `refactor-circus/keystone` `^4.0` and `refactor-circus/keen` `^4.0`; upgrade every suite package together (see `UPGRADE.md`, "Upgrading to 4.0 from 3.x").
 
 ```php
 // config/pennant.php — same options as the `database` driver

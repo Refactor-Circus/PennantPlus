@@ -32,7 +32,7 @@ it('offers every PennantPlus tool to Cortex agents under its namespaced name', f
 
     expect(PennantPlusServer::TOOLS)->toHaveCount(9)
         ->and(array_diff($names, $tools->names()))->toBe([])
-        ->and($tools->has('pennantplus__list-pennantplus-history-tool'))->toBeFalse()
+        ->and($tools->has('pennantplus__list-pennantplus-history-tool'))->toBeTrue()
         ->and($tools->get('pennantplus__list-features-tool'))->toBeInstanceOf(AgentTool::class)
         ->and($tools->tagsFor('pennantplus__list-features-tool'))->toContain('pennantplus');
 

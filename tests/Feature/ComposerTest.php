@@ -39,15 +39,15 @@ it('requires no suite package but keystone and keen', function (): void {
     expect(array_keys($require))->not->toContain('refactor-circus/atrium')
         ->and($suite)->toBe([
             'refactor-circus/keen' => '^4.0',
-            'refactor-circus/keystone' => '^3.0',
+            'refactor-circus/keystone' => '^4.0',
         ]);
 });
 
-it('requires cortex v3 for development only, and keen at runtime only', function (): void {
+it('requires cortex v4 for development only, and keen at runtime only', function (): void {
     $manifest = pennantPlusComposerManifest();
 
     expect((array) $manifest['require-dev'])->toHaveKey('refactor-circus/cortex')
-        ->and($manifest['require-dev']['refactor-circus/cortex'])->toBe('^3.0')
+        ->and($manifest['require-dev']['refactor-circus/cortex'])->toBe('^4.0')
         ->and((array) $manifest['require-dev'])->not->toHaveKey('refactor-circus/keen');
 });
 
@@ -70,8 +70,8 @@ it('resolves keen from its vcs repository', function (): void {
     ]);
 });
 
-it('aliases main as 3.0.x-dev', function (): void {
-    expect(pennantPlusComposerManifest()['extra']['branch-alias']['dev-main'] ?? null)->toBe('3.0.x-dev');
+it('aliases main as 4.0.x-dev', function (): void {
+    expect(pennantPlusComposerManifest()['extra']['branch-alias']['dev-main'] ?? null)->toBe('4.0.x-dev');
 });
 
 it('names atrium in no require, require-dev, suggest or conflict entry', function (string $section): void {
