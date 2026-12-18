@@ -6,6 +6,7 @@ namespace RefactorCircus\PennantPlus\Tests;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
@@ -21,6 +22,16 @@ abstract class TestCase extends Orchestra
     use ConfiguresPassport;
     use RefreshDatabase;
     use WithLaravelMigrations;
+
+    /**
+     * No test reaches the network: an HTTP call without a fake fails.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
 
     protected function getPackageProviders($app): array
     {

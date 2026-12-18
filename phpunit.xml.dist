@@ -31,6 +31,9 @@
         <testsuite name="OpenApi">
             <directory>tests/OpenApi</directory>
         </testsuite>
+        <testsuite name="HistoryOff">
+            <directory>tests/HistoryOff</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
