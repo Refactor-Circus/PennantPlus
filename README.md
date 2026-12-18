@@ -302,7 +302,7 @@ composer test
 
 It runs PHPStan, Pint, 100% type coverage, the Pest suite (which includes the `openapi.json` and client staleness checks) and a suite with no UI package installed. After changing the API, run `composer client:generate` (see above) and commit the regenerated files.
 
-Local development against sibling Refactor Circus checkouts uses a gitignored `composer.local.json` with path repositories: `composer local:install`, or `composer local:update`.
+Local development against sibling Refactor Circus checkouts uses a gitignored `composer.local.json` that installs each sibling checkout from its committed branch as a local git repository: `composer local:install`, or `composer local:update`. To use a sibling's job worktree instead, name it in the gitignored `composer.local.overrides.json` (see `bin/composer-local.php`).
 
 ## Changelog
 
