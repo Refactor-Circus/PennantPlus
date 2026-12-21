@@ -7,8 +7,10 @@ namespace RefactorCircus\PennantPlus\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\ToolSearch;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\CheckFeatureTool;
 use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\ForgetFeatureValueTool;
@@ -26,8 +28,10 @@ use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\SearchScopeModelsTool;
 final class PennantPlusServer extends Server
 {
     /**
-     * Every tool the server declares, behind ToolSearch, where Keen adds the
-     * history tool. Cortex, when installed, offers them to its agents.
+     * Every tool the server declares, behind ToolSearch, where the context
+     * adds Keen's history tool while PennantPlus audits and
+     * `pennantplus.keen.history.mcp` is on. Cortex, when installed, offers
+     * the declared tools to its agents.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -54,4 +58,15 @@ final class PennantPlusServer extends Server
     protected array $tools = [
         ToolSearch::class => self::TOOLS,
     ];
+
+    /**
+     * The declared tools plus Keen's history tool behind ToolSearch, decided
+     * again for every context, so building one twice adds it once.
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [ToolSearch::class => [...self::TOOLS, ...Keen::historyTools('pennantplus')]];
+
+        return parent::createContext();
+    }
 }

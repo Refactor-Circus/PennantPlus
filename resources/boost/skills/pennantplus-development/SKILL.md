@@ -31,7 +31,7 @@ php artisan vendor:publish --tag="pennantplus-config"
 php artisan migrate # refactor-circus/keen's audit tables; Keen is required
 ```
 
-PennantPlus 3.x requires `refactor-circus/keystone` `^3.0` and `refactor-circus/keen` `^3.0`; upgrade every suite package together (see `UPGRADE.md`, "Upgrading to 3.0 from 2.x").
+PennantPlus 4.x requires `refactor-circus/keystone` `^4.0` and `refactor-circus/keen` `^4.0`; upgrade every suite package together (see `UPGRADE.md`, "Upgrading to 4.0 from 3.x").
 
 ```php
 // config/pennant.php — same options as the `database` driver
@@ -102,7 +102,7 @@ A scope is picked with `scope` (as Pennant stores it: `__laravel_null`, `App\Mod
 - `DELETE /pennantplus/values` `{feature, scope|scope_type+scope_id}` — forget one scope's value so it follows global again. MCP `forget-feature-value-tool`.
 - `GET /pennantplus/scopes` — scope types (cached for `scope_types_cache_seconds`; writes forget the cache). MCP `list-scope-types-tool`.
 - `GET /pennantplus/scopes/{type}/models?q=` — find models of a configured type, with the serialized `scope` to reuse. MCP `search-scope-models-tool`.
-- `GET /pennantplus/history?subject_type=&subject_id=&action=&cursor=&per_page=` (`pennantplus.history.index`) — the package's audit entries, newest first, served by refactor-circus/keen under PennantPlus's `pennantplus.audit.view` ability (registered with `Keen::authorizeHistory('pennantplus', ...)` in the provider's `boot()`); 404 while `pennantplus.audit.enabled` is false. MCP `list-pennantplus-history-tool`, which Keen adds to the PennantPlus server (not in `PennantPlusServer::TOOLS`) while auditing is on. Never declare a history route or tool in PennantPlus.
+- `GET /pennantplus/history?subject_type=&subject_id=&action=&cursor=&per_page=` (`pennantplus.history.index`) — the package's audit entries, newest first, served through refactor-circus/keen (`Keen::historyRoutes('pennantplus')`, while `pennantplus.keen.history.routes` is `true`) under PennantPlus's `pennantplus.audit.view` ability (registered with `Keen::authorizeHistory('pennantplus', ...)` in the provider's `boot()`); 404 while `pennantplus.audit.enabled` is false. MCP `list-pennantplus-history-tool`, Keen's tool, which `PennantPlusServer::createContext()` adds with `Keen::historyTools('pennantplus')` (not in `PennantPlusServer::TOOLS`) while auditing and `pennantplus.keen.history.mcp` are on. Never declare a history route or tool class of PennantPlus's own, and never reach for Keystone's `McpHooks`.
 
 Class-based feature names contain backslashes; URL-encode them in paths. Guests get 401, signed-in users without the route's ability 403. Every MCP tool with structured content declares an `outputSchema()`.
 
@@ -139,7 +139,7 @@ const { data, error } = await pennant.GET('/values', { params: { query: { featur
 
 ### 8. Cortex
 
-With `refactor-circus/cortex` 3.x installed, Cortex picks up the PennantPlus MCP server on its own: it registers it as `pennantplus`, and every tool (Keen's history tool too, while auditing is on) joins its tool registry as `pennantplus__{tool}` (e.g. `pennantplus__check-feature-tool`; the MCP server itself keeps the bare names) tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. PennantPlus calls nothing in Cortex and does not require it, and there is nothing to register in the app. Configure under `pennantplus.cortex`, which Cortex reads: `enabled` (false keeps PennantPlus out of Cortex), `server` (the name in Cortex), `tools` (null for all, or a list of bare tool names), `tags`. Names already registered in the app's `config/cortex.php` are left alone.
+With `refactor-circus/cortex` 3.x installed, Cortex picks up the PennantPlus MCP server on its own: it registers it as `pennantplus`, and every tool in `PennantPlusServer::TOOLS` (not Keen's history tool) joins its tool registry as `pennantplus__{tool}` (e.g. `pennantplus__check-feature-tool`; the MCP server itself keeps the bare names) tagged with the server name, so Cortex agents can use them; published instruction and tool description overrides are served to MCP clients and agents. PennantPlus calls nothing in Cortex and does not require it, and there is nothing to register in the app. Configure under `pennantplus.cortex`, which Cortex reads: `enabled` (false keeps PennantPlus out of Cortex), `server` (the name in Cortex), `tools` (null for all, or a list of bare tool names), `tags`. Names already registered in the app's `config/cortex.php` are left alone.
 
 ### 9. React to changes
 
