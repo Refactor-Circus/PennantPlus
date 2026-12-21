@@ -1,8 +1,26 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v3.0.2...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v4.0.0...HEAD)
 
 To be released as v4.0.0, a major release.
+
+### Breaking
+
+- Require `refactor-circus/keystone` `^4.0` (and `refactor-circus/cortex` `^4.0` in `require-dev`). `dev-main` is now aliased to `4.0.x-dev`.
+- Require `refactor-circus/keen` `^4.0`. PennantPlus serves its own history: `Keen::historyRoutes('pennantplus')` in its API group and `Keen::historyTools('pennantplus')` in `PennantPlusServer::createContext()`, behind the new strict `pennantplus.keen.history.routes` / `pennantplus.keen.history.mcp` flags (both on by default). Cortex 4 reads the tools `PennantPlusServer`'s context serves, so it offers `pennantplus__list-pennantplus-history-tool` while the flag is on. See [UPGRADE.md](UPGRADE.md).
+
+### Changed
+
+- The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`), and the without-Atrium suite boots Keen, as a host that discovers PennantPlus's required packages does.
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer no longer ignores `PKSA-4hy6-m98j-dz9f`, `PKSA-8qx3-n5y5-vvnd`, `PKSA-88pq-9bwm-q4nh`: Packagist has corrected those advisories' version ranges, so the ignore entries are no longer needed.
+
+## [v4.0.0](https://github.com/Refactor-Circus/PennantPlus/compare/v3.0.2...v4.0.0) - 2026-12-21
+
+Released as v4.0.0, a major release.
 
 ### Breaking
 
