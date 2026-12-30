@@ -47,15 +47,14 @@ function pennantPlusSection(string $markdown, string $heading): string
 }
 
 /**
- * The guidance CLAUDE.md and AGENTS.md share: everything before the Ring
- * Master section, which Ringside writes into each file its own way.
+ * The guidance CLAUDE.md and AGENTS.md share: everything before the
+ * Workflow section.
  */
 function pennantPlusSharedGuidance(string $path): string
 {
     $contents = str_replace("\r\n", "\n", pennantPlusDocument($path));
-    $contents = str_replace("<!-- ring-master:start -->\n", '', $contents);
 
-    return trim(explode('## Ring Master', $contents, 2)[0]);
+    return trim(explode('## Workflow', $contents, 2)[0]);
 }
 
 /**
