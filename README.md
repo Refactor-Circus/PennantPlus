@@ -182,6 +182,7 @@ Feature flags have no models, so PennantPlus has no policies: every API route an
 | `pennantplus.features.update-scoped` | Set or forget a feature's value for one scope, asked in the scope's model when it is a configured scope model | `PUT values` and `DELETE values` for any other scope; the same tools for it | `admin` |
 | `pennantplus.features.purge` | Purge every stored value of a feature | `DELETE features/{feature}`; purge-feature-tool | none |
 | `pennantplus.audit.view` | Read the history of flag changes | `GET history`; list-pennantplus-history-tool | `admin` |
+| `pennantplus.keen` | `audit.enabled` | on | Keen recording this package's changes, and serving their history. One value for everyone |
 | `pennantplus.spotlight` | `spotlight.enabled` | on | Tracking this package's events with Spotlight, when it is installed |
 
 The default `admin` role gets everything but the changes that reach the whole install (a global value, which every user follows, and a purge); the `member` role gets none, since feature flags are an administrators' tool. Grant the rest to the roles that need them.
