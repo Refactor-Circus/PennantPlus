@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v4.0.1...HEAD)
 
+### Added
+
+- The README covers the flags Keystone 4.1 defines for the suite's packages, PennantPlus's own `pennantplus.api` and `pennantplus.mcp` among them. The tests pass with Keystone 4.0 and 4.1.
+
 ## [v4.0.1](https://github.com/Refactor-Circus/PennantPlus/compare/v4.0.0...v4.0.1) - 2026-12-30
 
 Released as v4.0.1, a patch release with no change for consumers.

@@ -77,7 +77,7 @@ it('summarises every feature with the same few queries however many there are', 
     }));
 
     expect($many)->toBe($few)->toBeLessThanOrEqual(3)
-        ->and($features)->toHaveCount(20)
+        ->and(array_filter($features ?? [], fn (array $feature): bool => str_starts_with($feature['name'], 'feature-')))->toHaveCount(20)
         ->and(collect($features)->firstWhere('name', 'feature-7'))->toBe([
             'name' => 'feature-7',
             'defined' => false,

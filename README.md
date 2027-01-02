@@ -155,6 +155,12 @@ Guests are answered 401 and signed-in users without the route's ability 403.
 
 `GET history` (route name `pennantplus.history.index`) lists PennantPlus's audit entries, newest first. It filters by `action`, or by `subject_type` with `subject_id`, and pages with `per_page` and the previous page's `next_cursor` as `cursor`. PennantPlus serves Keen's route in its own route group, behind the same middleware (`Keen::historyRoutes('pennantplus')`), and adds Keen's matching `list-pennantplus-history-tool` to its MCP server (`Keen::historyTools('pennantplus')`), each while its flag, `pennantplus.keen.history.routes` / `pennantplus.keen.history.mcp`, is the boolean `true` (both on by default). Both ask PennantPlus's own history ability, `pennantplus.abilities.history` (`pennantplus.audit.view`), which `PennantPlusServiceProvider::boot()` registers with `Keen::authorizeHistory('pennantplus', ...)`: guests get 401 and users without the ability 403. While `pennantplus.audit.enabled` is false the route answers 404 and the tool is not offered. Keen's `keen.history.enabled` turns every package's history off (see Keen's README).
 
+## Package flags
+
+From version 4.1, [Keystone](https://github.com/Refactor-Circus/Keystone) defines a flag for every feature of the suite's packages, such as `showroom.transfers` or `impex.api`, and PennantPlus lists and manages them like your own. With the `pennantplus` driver a package flag's value for everyone reaches every user who has none of their own.
+
+PennantPlus has two itself: `pennantplus.api` for the management API (starting at `routes.enabled`) and `pennantplus.mcp` for the MCP server (starting at `mcp.web.enabled`). Turning `pennantplus.api` off closes the screen you would turn it back on with, so do that from code: `Feature::for(null)->activate('pennantplus.api')`.
+
 ## Permissions
 
 Feature flags have no models, so PennantPlus has no policies: every API route and MCP tool asks Keystone's `Permissions` for one named ability. `PennantPlusServiceProvider::boot()` declares them in Keystone's `Abilities` registry (`RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities`), so a role store such as refactor-circus/guardian lists them, and seeds them into its default roles (`php artisan guardian:sync-permissions`).

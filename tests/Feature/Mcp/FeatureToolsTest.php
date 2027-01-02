@@ -30,8 +30,12 @@ it('lists features with parity to the http payload', function (): void {
     mcpTool(ListFeaturesTool::class)->assertOk()->assertStructuredContent(['data' => $http]);
 });
 
-it('lists zero features without erroring', function (): void {
-    mcpTool(ListFeaturesTool::class)->assertOk()->assertStructuredContent(['data' => []]);
+it('lists only the features packages define when nothing else is', function (): void {
+    $http = $this->getJson(route('pennantplus.features.index'))->json('data');
+
+    mcpTool(ListFeaturesTool::class)->assertOk()->assertStructuredContent(['data' => $http]);
+
+    expect(array_diff(array_column($http, 'name'), ['keen.api', 'keen.mcp', 'pennantplus.api', 'pennantplus.mcp']))->toBe([]);
 });
 
 it('shows a feature with parity to the http payload', function (): void {
@@ -100,9 +104,9 @@ it('lists stored values with page metadata', function (): void {
 
     Feature::for($ada)->activate('reports');
 
-    $http = $this->getJson(route('pennantplus.values.index', ['scope' => User::class]))->json('data');
+    $http = $this->getJson(route('pennantplus.values.index', ['scope' => User::class, 'feature' => 'reports']))->json('data');
 
-    mcpTool(ListFeatureValuesTool::class, ['scope' => User::class])
+    mcpTool(ListFeatureValuesTool::class, ['scope' => User::class, 'feature' => 'reports'])
         ->assertOk()
         ->assertStructuredContent(['data' => $http, 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 1]]);
 });
