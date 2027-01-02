@@ -157,9 +157,19 @@ Guests are answered 401 and signed-in users without the route's ability 403.
 
 ## Package flags
 
-From version 4.1, [Keystone](https://github.com/Refactor-Circus/Keystone) defines a flag for every feature of the suite's packages, such as `showroom.transfers` or `impex.api`, and PennantPlus lists and manages them like your own. With the `pennantplus` driver a package flag's value for everyone reaches every user who has none of their own.
+Each package of the suite holds its own flags, such as `showroom.transfers` or `impex.api`, and declares them in its own service provider. PennantPlus defines none of them: it lists and manages them like the flags you define yourself. With the `pennantplus` driver a flag's value for everyone reaches every user who has none of their own.
 
-PennantPlus has two itself: `pennantplus.api` for the management API (starting at `routes.enabled`) and `pennantplus.mcp` for the MCP server (starting at `mcp.web.enabled`). Turning `pennantplus.api` off closes the screen you would turn it back on with, so do that from code: `Feature::for(null)->activate('pennantplus.api')`.
+PennantPlus's own are:
+
+| Flag | Config switch in `config/pennantplus.php` | Default | What it covers |
+|---|---|---|---|
+| `pennantplus.api` | `routes.enabled` | on | The JSON API |
+| `pennantplus.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `pennantplus.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `pennantplus.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `pennantplus.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+
+The config switch is only a flag's starting value: once Pennant has stored it, change the flag and not the config. Routes are always registered and answer 404 while their flag is off. Turning `pennantplus.api` off closes the screen you would turn it back on with, so do that from code: `Feature::for(null)->activate('pennantplus.api')`, and with Pennant's own `database` driver, which keeps a copy for each user it has checked, `Feature::activateForEveryone('pennantplus.api')` as well.
 
 ## Permissions
 

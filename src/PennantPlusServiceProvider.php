@@ -25,7 +25,12 @@ class PennantPlusServiceProvider extends PackageServiceProvider
     {
         return Package::make('pennantplus', __NAMESPACE__)
             ->label('PennantPlus')
-            ->server(PennantPlusServer::class);
+            ->server(PennantPlusServer::class)
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true);
     }
 
     public function register(): void

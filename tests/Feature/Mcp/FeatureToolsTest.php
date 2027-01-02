@@ -15,6 +15,8 @@ use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\ShowFeatureTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\ListScopeTypesTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\SearchScopeModelsTool;
 
+const PENNANTPLUS_FLAGS = ['pennantplus.api', 'pennantplus.cortex', 'pennantplus.history.api', 'pennantplus.history.mcp', 'pennantplus.mcp'];
+
 beforeEach(function (): void {
     config(['pennantplus.scopes' => [User::class => ['search' => ['name', 'email'], 'title' => 'email']]]);
 
@@ -25,17 +27,22 @@ it('lists features with parity to the http payload', function (): void {
     Feature::for(null)->activate('beta');
     Feature::for(makeUser())->deactivate('beta');
 
+    // A first call stores the flags it checks itself.
+    mcpTool(ListFeaturesTool::class)->assertOk();
+
     $http = $this->getJson(route('pennantplus.features.index'))->json('data');
 
     mcpTool(ListFeaturesTool::class)->assertOk()->assertStructuredContent(['data' => $http]);
 });
 
 it('lists only the features packages define when nothing else is', function (): void {
+    mcpTool(ListFeaturesTool::class)->assertOk();
+
     $http = $this->getJson(route('pennantplus.features.index'))->json('data');
 
     mcpTool(ListFeaturesTool::class)->assertOk()->assertStructuredContent(['data' => $http]);
 
-    expect(array_diff(array_column($http, 'name'), ['keen.api', 'keen.mcp', 'pennantplus.api', 'pennantplus.mcp']))->toBe([]);
+    expect(array_diff(array_column($http, 'name'), ['keen.api', 'keen.cortex', 'keen.mcp', ...PENNANTPLUS_FLAGS]))->toBe([]);
 });
 
 it('shows a feature with parity to the http payload', function (): void {
