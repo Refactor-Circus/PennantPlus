@@ -10,7 +10,9 @@ use RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\UpdateFeatureValueData;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueUpdatedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueUpdatingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueUpdatingFailedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
+use Throwable;
 
 /**
  * Store a feature's value for one scope, through Pennant, so its
@@ -33,7 +35,13 @@ final class UpdateFeatureValueAction
 
         FeatureValueUpdatingActionEvent::dispatch($data, $scope);
 
-        $result = $this->perform($data->feature, $scope, $data->value);
+        try {
+            $result = $this->perform($data->feature, $scope, $data->value);
+        } catch (Throwable $exception) {
+            FeatureValueUpdatingFailedActionEvent::dispatch($exception, $data, $scope);
+
+            throw $exception;
+        }
 
         FeatureValueUpdatedActionEvent::dispatch($result);
 

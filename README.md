@@ -182,6 +182,7 @@ Feature flags have no models, so PennantPlus has no policies: every API route an
 | `pennantplus.features.update-scoped` | Set or forget a feature's value for one scope, asked in the scope's model when it is a configured scope model | `PUT values` and `DELETE values` for any other scope; the same tools for it | `admin` |
 | `pennantplus.features.purge` | Purge every stored value of a feature | `DELETE features/{feature}`; purge-feature-tool | none |
 | `pennantplus.audit.view` | Read the history of flag changes | `GET history`; list-pennantplus-history-tool | `admin` |
+| `pennantplus.spotlight` | `spotlight.enabled` | on | Tracking this package's events with Spotlight, when it is installed |
 
 The default `admin` role gets everything but the changes that reach the whole install (a global value, which every user follows, and a purge); the `member` role gets none, since feature flags are an administrators' tool. Grant the rest to the roles that need them.
 
@@ -309,6 +310,24 @@ pnpm typecheck && pnpm test && pnpm build
 The PHP suite fails when `dist/atrium/build.json` is older than the sources, and the CI `ui` job fails when a rebuild changes `dist/atrium/`.
 
 The module's components compose Nuxt UI as Atrium compiles it (`@refactor-circus/atrium/ui`) and the SDK's `Atrium*` components; `atrium/test/nuxt-ui-guard.test.ts` fails when a page or component renders a raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, `<details>` or `<a href>`.
+
+## Failed actions and analytics
+
+Every action that fires an event when it starts and when it finishes also fires one when it fails: `...FailedActionEvent`, named after the starting event. It carries the exception first, then what the starting event carried, and the exception still reaches the caller. Failed events fire at once, not after a commit, since the action's own work was rolled back.
+
+```php
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueUpdatingFailedActionEvent;
+
+Event::listen(function (FeatureValueUpdatingFailedActionEvent $event): void {
+    report_to_ops($event->exception);
+});
+```
+
+An exception often cannot be serialized, so in a queued listener copy what you need from it first. Listen for every failure in the suite with `RefactorCircus\Keystone\Contracts\ActionFailedEvent`.
+
+With `keen.failures` on, [Keen](https://github.com/Refactor-Circus/Keen) records failed actions in the audit log too, without the message or the input.
+
+With [Spotlight](https://github.com/Refactor-Circus/Spotlight) installed, the events named in `pennantplus.spotlight.events` are tracked for signed-in users. Set `PENNANTPLUS_SPOTLIGHT_ENABLED=false`, or turn off the `pennantplus.spotlight` flag, to stop. PennantPlus does not require Spotlight.
 
 ## Testing
 

@@ -10,6 +10,8 @@ use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
 use RefactorCircus\PennantPlus\Domains\Scope\Data\SearchScopeModelsData;
 use RefactorCircus\PennantPlus\Domains\Scope\Events\ScopeModelsSearchedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Scope\Events\ScopeModelsSearchingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Scope\Events\ScopeModelsSearchingFailedActionEvent;
+use Throwable;
 
 /**
  * Models of a configured scope type whose key or search columns match a term.
@@ -29,16 +31,22 @@ final class SearchScopeModelsAction
 
         ScopeModelsSearchingActionEvent::dispatch($data);
 
-        $term = trim((string) $data->q);
+        try {
+            $term = trim((string) $data->q);
 
-        $models = $term === '' ? [] : $scope->find($term)
-            ->map(fn (Model $model): array => [
-                'id' => $scope->keyOf($model),
-                'title' => $scope->titleFor($model),
-                'scope' => $scope->serialize($model),
-            ])
-            ->values()
-            ->all();
+            $models = $term === '' ? [] : $scope->find($term)
+                ->map(fn (Model $model): array => [
+                    'id' => $scope->keyOf($model),
+                    'title' => $scope->titleFor($model),
+                    'scope' => $scope->serialize($model),
+                ])
+                ->values()
+                ->all();
+        } catch (Throwable $exception) {
+            ScopeModelsSearchingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ScopeModelsSearchedActionEvent::dispatch($data);
 

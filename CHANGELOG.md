@@ -5,6 +5,8 @@
 ### Added
 
 - PennantPlus's own features each have a flag, `pennantplus.api`, `pennantplus.mcp`, `pennantplus.history.api`, `pennantplus.history.mcp` and `pennantplus.cortex`, starting at its config switch. See "Package flags" in the README.
+- Every action fires a failed event, `...FailedActionEvent`, when it throws. The exception still reaches the caller.
+- With Spotlight installed, the events in `pennantplus.spotlight.events` are tracked for signed-in users, behind the `pennantplus.spotlight` feature (`PENNANTPLUS_SPOTLIGHT_ENABLED`, on by default).
 
 ### Changed
 

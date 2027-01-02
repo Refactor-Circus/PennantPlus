@@ -15,7 +15,7 @@ use RefactorCircus\PennantPlus\Domains\Feature\Mcp\Tools\ShowFeatureTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\ListScopeTypesTool;
 use RefactorCircus\PennantPlus\Domains\Scope\Mcp\Tools\SearchScopeModelsTool;
 
-const PENNANTPLUS_FLAGS = ['pennantplus.api', 'pennantplus.cortex', 'pennantplus.history.api', 'pennantplus.history.mcp', 'pennantplus.mcp'];
+const PENNANTPLUS_FLAGS = ['pennantplus.api', 'pennantplus.cortex', 'pennantplus.history.api', 'pennantplus.history.mcp', 'pennantplus.mcp', 'pennantplus.spotlight'];
 
 beforeEach(function (): void {
     config(['pennantplus.scopes' => [User::class => ['search' => ['name', 'email'], 'title' => 'email']]]);

@@ -51,8 +51,8 @@ arch('action input validates itself')
     ->expect(fn (): array => Arch::dataWithoutRules(Arch::domainClasses('RefactorCircus\PennantPlus', PENNANTPLUS_DOMAINS, 'Data')))
     ->toBeEmpty();
 
-arch('every action dispatches a starting and a finished event')
-    ->expect(fn (): array => Arch::actionEventGaps(PENNANTPLUS_ACTIONS))
+arch('every action dispatches a starting, a finished and a failed event')
+    ->expect(fn (): array => Arch::actionEventGaps(PENNANTPLUS_ACTIONS, failed: true))
     ->toBeEmpty();
 
 // Pennant's own store calls write too: count them alongside Eloquent's.
