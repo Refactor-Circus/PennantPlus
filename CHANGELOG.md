@@ -2,6 +2,15 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/PennantPlus/compare/v4.0.1...HEAD)
 
+### Added
+
+- PennantPlus's own features each have a flag, `pennantplus.api`, `pennantplus.mcp`, `pennantplus.history.api`, `pennantplus.history.mcp` and `pennantplus.cortex`, starting at its config switch. See "Package flags" in the README.
+
+### Changed
+
+- Requires `refactor-circus/keystone` and `refactor-circus/keen` `^4.1`.
+- The API and the web MCP server are always registered and answer 404 while their flag is off. Rebuild the route cache when upgrading.
+
 ## [v4.0.1](https://github.com/Refactor-Circus/PennantPlus/compare/v4.0.0...v4.0.1) - 2026-12-30
 
 Released as v4.0.1, a patch release with no change for consumers.

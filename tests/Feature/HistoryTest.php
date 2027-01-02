@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Laravel\Mcp\Server\Transport\FakeTransporter;
 use Laravel\Pennant\Feature;
+use RefactorCircus\Keystone\Features\Features;
 use RefactorCircus\PennantPlus\Domains\Feature\Actions\UpdateFeatureValueAction;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\UpdateFeatureValueData;
 use RefactorCircus\PennantPlus\Mcp\PennantPlusServer;
@@ -66,7 +67,10 @@ it('adds the history tool once however often the context is built', function ():
 
 it('registers its history route in its own API group', function (): void {
     expect(app('router')->getRoutes()->getByName('pennantplus.history.index')?->gatherMiddleware())
-        ->toBe(app('router')->getRoutes()->getByName('pennantplus.features.index')?->gatherMiddleware());
+        ->toBe([
+            ...app('router')->getRoutes()->getByName('pennantplus.features.index')?->gatherMiddleware() ?? [],
+            ...app(Features::class)->middleware('pennantplus.history.api'),
+        ]);
 });
 
 it('offers no history tool and answers the route with 404 while auditing is off', function (): void {

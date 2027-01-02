@@ -155,6 +155,22 @@ Guests are answered 401 and signed-in users without the route's ability 403.
 
 `GET history` (route name `pennantplus.history.index`) lists PennantPlus's audit entries, newest first. It filters by `action`, or by `subject_type` with `subject_id`, and pages with `per_page` and the previous page's `next_cursor` as `cursor`. PennantPlus serves Keen's route in its own route group, behind the same middleware (`Keen::historyRoutes('pennantplus')`), and adds Keen's matching `list-pennantplus-history-tool` to its MCP server (`Keen::historyTools('pennantplus')`), each while its flag, `pennantplus.keen.history.routes` / `pennantplus.keen.history.mcp`, is the boolean `true` (both on by default). Both ask PennantPlus's own history ability, `pennantplus.abilities.history` (`pennantplus.audit.view`), which `PennantPlusServiceProvider::boot()` registers with `Keen::authorizeHistory('pennantplus', ...)`: guests get 401 and users without the ability 403. While `pennantplus.audit.enabled` is false the route answers 404 and the tool is not offered. Keen's `keen.history.enabled` turns every package's history off (see Keen's README).
 
+## Package flags
+
+Each package of the suite holds its own flags, such as `showroom.transfers` or `impex.api`, and declares them in its own service provider. PennantPlus defines none of them: it lists and manages them like the flags you define yourself. With the `pennantplus` driver a flag's value for everyone reaches every user who has none of their own.
+
+PennantPlus's own are:
+
+| Flag | Config switch in `config/pennantplus.php` | Default | What it covers |
+|---|---|---|---|
+| `pennantplus.api` | `routes.enabled` | on | The JSON API |
+| `pennantplus.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `pennantplus.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `pennantplus.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `pennantplus.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+
+The config switch is only a flag's starting value: once Pennant has stored it, change the flag and not the config. Routes are always registered and answer 404 while their flag is off. Turning `pennantplus.api` off closes the screen you would turn it back on with, so do that from code: `Feature::for(null)->activate('pennantplus.api')`, and with Pennant's own `database` driver, which keeps a copy for each user it has checked, `Feature::activateForEveryone('pennantplus.api')` as well.
+
 ## Permissions
 
 Feature flags have no models, so PennantPlus has no policies: every API route and MCP tool asks Keystone's `Permissions` for one named ability. `PennantPlusServiceProvider::boot()` declares them in Keystone's `Abilities` registry (`RefactorCircus\PennantPlus\Support\Authorization\PennantPlusAbilities`), so a role store such as refactor-circus/guardian lists them, and seeds them into its default roles (`php artisan guardian:sync-permissions`).

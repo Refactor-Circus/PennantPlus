@@ -139,7 +139,7 @@ it('lists stored values filtered by scope', function (): void {
     Feature::for(null)->activate('beta');
     Feature::for($ada)->activate('reports');
 
-    $this->getJson(route('pennantplus.values.index', ['scope' => User::class]))
+    $this->getJson(route('pennantplus.values.index', ['scope' => User::class, 'feature' => 'reports']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.feature', 'reports')
