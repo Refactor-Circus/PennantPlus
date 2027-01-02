@@ -8,8 +8,10 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\CheckFeatureData;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureCheckedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureCheckingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureCheckingFailedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureGate;
+use Throwable;
 
 /**
  * Resolve a feature for one scope: the global value, the scope's value, and
@@ -29,7 +31,13 @@ final class CheckFeatureAction
     {
         FeatureCheckingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            FeatureCheckingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         FeatureCheckedActionEvent::dispatch($data);
 

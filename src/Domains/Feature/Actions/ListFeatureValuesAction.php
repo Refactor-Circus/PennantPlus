@@ -9,7 +9,9 @@ use RefactorCircus\PennantPlus\Domains\Feature\Data\ListFeatureValuesData;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\StoredFeatureValue;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValuesListedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValuesListingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValuesListingFailedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
+use Throwable;
 
 /**
  * Stored values, newest first, narrowed by feature and scope.
@@ -25,11 +27,17 @@ final class ListFeatureValuesAction
     {
         FeatureValuesListingActionEvent::dispatch($filters);
 
-        $values = $this->features->paginate([
-            'feature' => $filters->feature,
-            'scope' => $filters->scope,
-            'scope_id' => $filters->scopeId,
-        ], $filters->perPage, $filters->page);
+        try {
+            $values = $this->features->paginate([
+                'feature' => $filters->feature,
+                'scope' => $filters->scope,
+                'scope_id' => $filters->scopeId,
+            ], $filters->perPage, $filters->page);
+        } catch (Throwable $exception) {
+            FeatureValuesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         FeatureValuesListedActionEvent::dispatch($filters);
 

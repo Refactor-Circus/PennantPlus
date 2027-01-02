@@ -6,7 +6,9 @@ namespace RefactorCircus\PennantPlus\Domains\Feature\Actions;
 
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeaturesListedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeaturesListingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeaturesListingFailedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
+use Throwable;
 
 /**
  * Every feature that is defined, discoverable, or has a stored value, with
@@ -23,7 +25,13 @@ final class ListFeaturesAction
     {
         FeaturesListingActionEvent::dispatch();
 
-        $features = $this->features->summaries($this->features->features());
+        try {
+            $features = $this->features->summaries($this->features->features());
+        } catch (Throwable $exception) {
+            FeaturesListingFailedActionEvent::dispatch($exception);
+
+            throw $exception;
+        }
 
         FeaturesListedActionEvent::dispatch();
 

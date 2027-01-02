@@ -8,7 +8,9 @@ use Laravel\Pennant\Feature;
 use RefactorCircus\PennantPlus\Domains\Feature\Data\DeleteFeatureValueData;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueDeletedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueDeletingActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueDeletingFailedActionEvent;
 use RefactorCircus\PennantPlus\Domains\Feature\Services\FeatureFlagManager;
+use Throwable;
 
 /**
  * Forget a feature's stored value for one scope, so Pennant resolves it
@@ -24,7 +26,13 @@ final class DeleteFeatureValueAction
 
         FeatureValueDeletingActionEvent::dispatch($data, $scope);
 
-        $this->perform($data->feature, $scope);
+        try {
+            $this->perform($data->feature, $scope);
+        } catch (Throwable $exception) {
+            FeatureValueDeletingFailedActionEvent::dispatch($exception, $data, $scope);
+
+            throw $exception;
+        }
 
         FeatureValueDeletedActionEvent::dispatch($data->feature, $scope);
     }

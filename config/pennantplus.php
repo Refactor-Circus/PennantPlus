@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeaturePurgedActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueDeletedActionEvent;
+use RefactorCircus\PennantPlus\Domains\Feature\Events\FeatureValueUpdatedActionEvent;
+
 return [
 
     /*
@@ -228,6 +232,9 @@ return [
     |                      by default (PENNANTPLUS_KEEN_HISTORY_MCP); only the
     |                      boolean true offers it.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `pennantplus.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
@@ -238,6 +245,35 @@ return [
         'history' => [
             'routes' => filter_var(env('PENNANTPLUS_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
             'mcp' => filter_var(env('PENNANTPLUS_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (PENNANTPLUS_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `pennantplus.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of PennantPlus's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('PENNANTPLUS_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            FeatureValueUpdatedActionEvent::class => 'Feature Flag Updated',
+            FeatureValueDeletedActionEvent::class => 'Feature Flag Value Deleted',
+            FeaturePurgedActionEvent::class => 'Feature Flag Purged',
         ],
     ],
 
